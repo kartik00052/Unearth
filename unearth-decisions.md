@@ -1,8 +1,8 @@
 # DECISIONS.md — Unearth
 
-> **Save as `docs/decisions.md`.** Written 2026-12-07 as recommended defaults. **They become binding when you commit this file.**
+> **File: `unearth-decisions.md` (repository root).** Written 2026-12-07 as recommended defaults. **They become binding when you commit this file.**
 > Agents: treat every decision here as approved and do not re-ask. If a decision turns out wrong, stop and report it (do not work around it). The owner changes a decision by editing this file and adding a dated line to the change log (end of file).
-> These close the open items in `workflow.md` Section 1.2–1.3. Library versions are **not** decided here: the agent must check the installed/latest stable version and record it in `docs/STATUS.md`.
+> These close the open items in `WORKFLOW.md` Section 1.2–1.3. Library versions are **not** decided here: the agent must check the installed/latest stable version and record it in `WORKFLOW.md` Section 14.
 
 ---
 
@@ -24,6 +24,7 @@
 | D12 | LLM usage | LiteLLM; local model by default in dev; stats-only masking by default |
 | D13 | Tools and policy | Four template families, default deny (Section 9) |
 | D14 | Repo state | Phase 0 starts with an inspection task (Section 10) |
+| D15 | Frontend design | §22 direction approved; signature + subtle craft motion; Schibsted Grotesk + Spline Sans Mono; `frontend/README.md` is the approved §19 exception |
 
 ---
 
@@ -97,7 +98,7 @@ Any package not listed still needs approval (purpose, alternative, licence, main
 
 ## 5. Data model — Phase 1 (D8)
 
-One Postgres schema per module (`identity`, `audit`, `sources`, `profiling`, `platform`). All tables: `id uuid pk default gen_random_uuid()`, `tenant_id uuid not null`, `created_at timestamptz default now()`, `updated_at timestamptz`. Statuses are `text` with `CHECK` constraints. No cross-module foreign keys (ids are validated through facades). Record the final DDL in `docs/data-model.md`.
+One Postgres schema per module (`identity`, `audit`, `sources`, `profiling`, `platform`). All tables: `id uuid pk default gen_random_uuid()`, `tenant_id uuid not null`, `created_at timestamptz default now()`, `updated_at timestamptz`. Statuses are `text` with `CHECK` constraints. No cross-module foreign keys (ids are validated through facades). Record the final DDL in this file, Section 5.
 
 ```text
 identity.tenants        name (unique), status
@@ -165,7 +166,7 @@ Adding or renaming a label requires an ADR (it invalidates trained artifacts and
 
 ## 8. Numbers and formulas (D11)
 
-These are **starting values**. Each is tuned only through the stated procedure, with results printed by a script and saved in `docs/results/`. Never tune a threshold on the test set.
+These are **starting values**. Each is tuned only through the stated procedure, with results printed by a script and saved in `docs/results/` (not Markdown, never hand-typed). Never tune a threshold on the test set.
 
 **Profiling**
 - Full scan up to 1,000,000 rows; above that, a deterministic sample of 100,000 rows (seeded). Sampled statistics are labelled **estimate** with the sample size.
@@ -221,8 +222,15 @@ Rules: parameters bound only; joins only along **confirmed** relationships and a
 
 ## 10. Repo state and first steps (D14)
 
-The agent has not seen your repo. **Task 0.0 is an inspection:** list what exists (`Makefile`, `docker-compose.yml`, `.env.example`, `scripts/`, `frontend/`, ADRs), compare with workflow.md Phase 0, and report gaps. Do not recreate files that exist; extend them.
-Order after that: tasks 0.1 → 0.17 in workflow.md; Phase 0 stays small (no feature code).
+The agent has not seen your repo. **Task 0.0 is an inspection:** list what exists (`Makefile`, `docker-compose.yml`, `.env.example`, `scripts/`, `frontend/`, decision entries in this file), compare with `WORKFLOW.md` Phase 0, and report gaps. Do not recreate files that exist; extend them.
+Order after that: tasks 0.1 → 0.17 in `WORKFLOW.md`; Phase 0 stays small (no feature code).
+
+**D15 — Frontend design direction and documentation exception.**
+Status: accepted. Date: 2026-12-24
+Context: the human wants a distinctive, premium, action-driven animated frontend that does not read as generic generated UI, and asked for the design specification to live in `frontend/README.md`. `Agents.md` §22 already fixes the design direction; §19 normally allows only four root Markdown documents; §22.7 restricts motion.
+Decision: use `Agents.md` §22 as written, with the Decode view as the hero; motion level "signature + subtle craft" (one approval-resolution signature moment plus restrained functional craft, no scroll reveals or animated gradients); self-hosted `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (both OFL-1.1, verified via `npm view`); `frontend/README.md` holds the approved design/engineering spec as an explicit human exception to §19.
+Alternatives considered: root `README.md` only (rejected by human); signature-only motion (subtle craft preferred); other font pairings (deferred to token change).
+Consequences: `frontend/README.md` is maintained alongside the four root documents; Phase 2 and Phase 3 task 3.14 implement the spec; visual QA follows `Agents.md` §23.2 before any screen is reported done.
 
 ---
 
@@ -232,7 +240,7 @@ Order after that: tasks 0.1 → 0.17 in workflow.md; Phase 0 stays small (no fea
 2. Confirm Pagila and Chinook licences are acceptable to you (the agent will quote them) — or name your own schema.
 3. Hand-label `demo/ground_truth.yaml` (agent drafts; you correct).
 4. Decide your LLM access (local Ollama or a hosted key) before Phase 3.
-5. Decide whether the frontend uses the design direction in `Agents.md` Section 22 as written (default: yes).
+5. ~~Decide whether the frontend uses the design direction in `Agents.md` Section 22 as written~~ — approved 2026-12-24 (D15).
 
 ---
 
@@ -241,3 +249,5 @@ Order after that: tasks 0.1 → 0.17 in workflow.md; Phase 0 stays small (no fea
 | Date | Change | By |
 |---|---|---|
 | 2026-12-07 | Initial recommended decisions | proposed |
+| 2026-12-24 | Consolidated documentation into four root files; status in `WORKFLOW.md` §14, metrics in `docs/results/` | opencode |
+| 2026-12-24 | D15 — frontend design spec in `frontend/README.md`, signature + subtle craft motion, verified font packages | human + opencode |
