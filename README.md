@@ -12,7 +12,7 @@ and monitors changes that may affect their correctness.
 - `frontend/` — React and TypeScript dashboard.
 - `backend/ml/` — model training and evaluation.
 - `backend/mcp_runtime/` — MCP tool runtime.
-- `docs/` — architecture and engineering decisions.
+- Root `.md` files — the four project documents: `AGENTS.md` (rules), `WORKFLOW.md` (build order, architecture, status in Section 14), `unearth-decisions.md` (decisions, dependencies, data model, demo datasets), `README.md` (setup and commands).
 - `demo/` — demonstration datasets and scripts.
 
 ## Development status

@@ -2,7 +2,7 @@
 
 > **Read this whole file once at the start of every session.** Then re-read the sections named in the Task Protocol (Section 12) before each task.
 > Applies to every coding agent (Antigravity, Claude Code, Codex, Cursor, or any other) working in this repo.
-> If your tool expects a different filename (for example `GEMINI.md` or `CLAUDE.md`), copy this file to that name. Keep this file as the single source of truth.
+> If your tool expects a different filename, point it to this file instead of copying it.
 
 ---
 
@@ -10,10 +10,13 @@
 
 **Priority order when instructions conflict:**
 1. The human's latest explicit instruction in chat
-2. This file
-3. `docs/` (STATUS.md, data-model.md, ADRs, security-model.md)
-4. Code already in the repo
-5. Your own assumptions (lowest, and you must label them as assumptions)
+2. `unearth-decisions.md`
+3. `WORKFLOW.md`
+4. This file (`AGENTS.md`)
+5. Code already in the repo
+6. Your own assumptions (lowest, and you must label them as assumptions)
+
+**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files. Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
 
 **Reading protocol (to save context and avoid ignoring rules):**
 - Always apply: Sections 1, 2, 3, 12, 13.
@@ -79,8 +82,8 @@ These exist to stop hallucination and quiet damage. Breaking one is a failure ev
 
 ### 2.3 Stay in scope
 9. **One task = one small, reviewable diff.** No drive-by refactors, renames, or formatting sweeps.
-10. **Only create files that exist in the planned structure** (Section 5). Do not invent new top-level folders or move or rename existing ones without an approved ADR.
-11. **Do not work ahead of the current phase** (Section 4). Read `docs/STATUS.md` to find it.
+10. **Only create files that exist in the planned structure** (Section 5). Do not invent new top-level folders or move or rename existing ones without an approved decision entry.
+11. **Do not work ahead of the current phase** (Section 4). Read `WORKFLOW.md` Section 14 to find it.
 12. **Do not add dependencies** without asking. When asked to add one, state: why, the alternative in the standard library or existing stack, license, and maintenance health.
 13. **Do not touch**: `.env` (real secrets), `contracts/openapi.json` and `frontend/src/api/generated/` (generated only), already-applied Alembic migrations, `node_modules`, `.git`.
 
@@ -116,15 +119,17 @@ These exist to stop hallucination and quiet damage. Breaking one is a failure ev
 | Question | Authoritative source | Never use |
 |---|---|---|
 | What does the API look like? | Running FastAPI app → `contracts/openapi.json` (generated) | Hand-written guesses |
-| What are the DB tables and columns? | `backend/app/models/` and Alembic migrations, summarised in `docs/data-model.md` | Memory of earlier tasks |
-| What phase are we in? | `docs/STATUS.md` | Assumption |
-| Why was a design decision made? | `docs/adr/` | Guessing intent |
+| What are the DB tables and columns? | SQLAlchemy models and Alembic migrations, planned in `unearth-decisions.md` Section 5 | Memory of earlier tasks |
+| What phase are we in? | `WORKFLOW.md` Section 14 | Assumption |
+| What goes in each file, in what order? | `WORKFLOW.md` Sections 4 and 5 | Guessing |
+| Why was a design decision made? | `unearth-decisions.md` | Guessing intent |
 | Which versions of libraries are installed? | `backend/pyproject.toml`, `frontend/package.json`, lock files | Training-data memory |
 | What env vars exist? | `.env.example` and `backend/app/core/config.py` | Inventing names |
+| How to set up and run? | `README.md` | Guessed commands |
 | Domain terms | Section 6 of this file | Synonyms you invent |
-| Security rules | Section 7 and `docs/security-model.md` | Convenience |
+| Security rules | Section 7 of this file and `unearth-decisions.md` Sections 3 and 9 | Convenience |
 
-**If two sources conflict, stop and report the conflict. Do not pick one silently.**
+**If two sources conflict, follow the priority order in Section 0 and report the conflict.**
 
 ---
 
@@ -195,60 +200,68 @@ Work strictly in order. Each phase has **deliverables** and **acceptance criteri
 **Deliverables:** discovery and security reports, OpenTelemetry + Langfuse + Grafana, Kubernetes + Helm, load tests (k6 or Locust), runbook, e2e suite, demo script.
 **Acceptance:** documented p95 latency and throughput from real load-test runs; runbook tested by following it from scratch; full e2e onboarding passes.
 
-> **Do not start Phase N+1 until the human marks Phase N complete in `docs/STATUS.md`.**
+> **Do not start Phase N+1 until the human marks Phase N complete in `WORKFLOW.md` Section 14.**
 
 ---
 
 ## 5. Repository structure and placement rules
 
-The structure is fixed. **Do not move, rename, or add top-level folders without an ADR.**
+The layout is a module-first modular monolith (`unearth-decisions.md` D1, `WORKFLOW.md` Section 4). **Do not move, rename, or add top-level folders without a new entry in `unearth-decisions.md`.**
 
 ```
 Unearth/
-├── AGENTS.md  README.md  Makefile  docker-compose.yml  .env.example
+├── AGENTS.md  WORKFLOW.md  unearth-decisions.md  README.md
+├── Makefile  docker-compose.yml  .env.example
 ├── .github/workflows/        # ci-backend.yml  ci-frontend.yml  evals-gate.yml  release.yml
 ├── contracts/                # GENERATED openapi.json, semantic-contract.schema.json
-├── docs/                     # STATUS.md  architecture.md  data-model.md  security-model.md  runbook.md  adr/  results/
+├── docs/results/             # script-generated metrics (not Markdown, never hand-typed)
 ├── demo/                     # uglify_schema.py  inject_drift.py  ground_truth.yaml  sample_questions.yaml  csv/
 ├── infra/                    # docker/ postgres/ otel/ prometheus/ grafana/ openfga/ k8s/ helm/unearth/
-├── scripts/                  # check_structure.py (repo-level helper scripts)
+├── scripts/                  # check_structure.py
 ├── backend/
 │   ├── app/
-│   │   ├── core/ db/ models/ schemas/ api/v1/ services/
-│   │   ├── connectors/ ingestion/ profiling/
-│   │   ├── inference/ (llm/ prompts/ classifier/ nodes/ graphs/)
-│   │   ├── compiler/ policy/ evals/ drift/ lineage/ reports/ workers/
+│   │   ├── main.py  core/  db/
+│   │   ├── platform/         # events/ jobs/ observability/
+│   │   └── modules/<module>/ # facade.py events.py router.py schemas.py service.py repo.py models.py jobs.py domain/
 │   ├── ml/                   # training code, NOT imported by the API
 │   ├── mcp_runtime/          # the server customers run
 │   ├── scripts/              # export_openapi.py, seed_demo.py, ...
-│   ├── alembic/  tests/ (unit, integration, e2e, fixtures)
+│   └── alembic/  tests/ (unit, integration, e2e, fixtures)
 └── frontend/
     └── src/ app/ api/ (generated/) features/ components/ (ui/, common/) hooks/ lib/ types/
 ```
 
+**Modules:** `identity`, `audit`, `sources`, `profiling`, `semantics`, `tools`, `policy`, `evals`, `drift`, `lineage`, `reports` (plus the small `health` router).
+
 ### Where does new code go?
+
+Paths are under `backend/app/modules/<module>/` unless stated.
 
 | You are adding… | Put it in | Notes |
 |---|---|---|
-| HTTP route | `api/v1/<resource>.py` | **Thin**: validate → call service → return |
-| Business logic that coordinates things | `services/<name>_service.py` | No HTTP types here |
-| Request/response shape | `schemas/<name>.py` | Pydantic only |
-| Database table | `models/<name>.py` + new Alembic migration | Never edit applied migrations |
-| DB queries | `db/repositories/<name>_repo.py` | Services call repos, not raw sessions in routers |
-| New data source type | `connectors/` implementing `SourceConnector` | Register in `registry.py` |
-| File upload handling | `ingestion/` | |
-| Statistics about columns | `profiling/` | |
-| LLM prompt | `inference/prompts/*.yaml` | **Never inline prompts in code** |
-| LLM call | through `inference/llm/gateway.py` only | |
-| LangGraph node / graph | `inference/nodes/`, `inference/graphs/` | |
+| HTTP route | `router.py` | **Thin**: validate → call service → return |
+| Business logic | `service.py` | No HTTP types here |
+| Request/response shape | `schemas.py` | Pydantic only |
+| Database table | `models.py` + new Alembic migration | Never edit applied migrations |
+| DB queries | `repo.py` | Routers never touch sessions for queries |
+| Pure logic | `domain/` | No HTTP, no DB session |
+| Cross-module access | `facade.py` / `events.py` | The only importable surface |
+| New data source type | `sources/connectors/` | Register in `registry.py` |
+| File upload handling | `sources/ingestion/` | |
+| Statistics about columns | `profiling/domain/` | |
+| LLM prompt | `semantics/prompts/*.yaml` | **Never inline prompts in code** |
+| LLM call | `semantics/llm/gateway.py` only | |
+| LangGraph node / graph | `semantics/nodes/`, `semantics/graphs/` | |
 | Model training code | `backend/ml/` | Not in the API image |
-| Model inference code | `inference/classifier/` | Loads artifacts, never trains |
-| Tool generation | `compiler/` | |
+| Model inference code | `semantics/classifier/` | Loads artifacts, never trains |
+| Tool generation | `tools/domain/` | |
 | Permission logic | `policy/` | |
-| Background job | `workers/jobs/<name>_job.py` | Must be idempotent |
+| Background job | `jobs.py` | Must be idempotent |
 | React screen | `frontend/src/features/<feature>/pages/` | |
 | React reusable UI | `frontend/src/components/` | Feature-specific UI stays in the feature |
 | Server data hook | `features/<feature>/hooks/` | TanStack Query |
+
+**Module rules** (`WORKFLOW.md` 4.4): import another module only through its `facade`/`events`; no cross-module foreign keys or joins; absolute imports only; `core` and `platform` never import `modules`.
 
 ### Stub policy
 - A planned-but-unbuilt file may exist as a placeholder with a module docstring explaining its purpose and a marker line: `# STATUS: not implemented (Phase N)`.
@@ -289,9 +302,9 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Use the Python version in `backend/pyproject.toml` (`requires-python`). Do not use syntax newer than it allows.
 - **Type hints everywhere.** `mypy` must pass on `app/`. No `Any` unless justified in a comment.
 - **Pydantic v2** for schemas and settings (`pydantic-settings`). **SQLAlchemy 2.x style** (`select()`, `Mapped[]`, `mapped_column`). Do not mix in v1/1.x idioms.
-- **Project decision:** FastAPI endpoints are plain `def` using synchronous SQLAlchemy sessions. Long or heavy work goes to ARQ workers. Do not introduce `async` DB code without an ADR. (Reason: simpler for a large project; scale comes from workers and horizontal replicas.)
+- **Project decision:** FastAPI endpoints are plain `def` using synchronous SQLAlchemy sessions. Long or heavy work goes to ARQ workers. Do not introduce `async` DB code without a decision entry. (Reason: simpler for a large project; scale comes from workers and horizontal replicas.)
 - Routers contain no business logic and no SQL.
-- Dependency direction: `api → services → (repositories, domain modules) → models/db`. Domain modules (`profiling`, `inference`, `compiler`, `policy`, `drift`, `lineage`, `evals`, `reports`) **never import from `api`**. `models` never import from `services`.
+- Dependency direction: `router → service → (repo, domain, other modules' facades) → models`. `domain/` never imports `router`, `service`, `repo`, or `db`.
 - Naming: `snake_case` modules/functions, `PascalCase` classes, plural table names, `*_id` foreign keys, timestamps `created_at`/`updated_at` in UTC.
 - Pagination is mandatory on every list endpoint. No unbounded queries.
 - Configuration only via `core/config.py` (`pydantic-settings`). No `os.environ` calls scattered in code.
@@ -301,14 +314,14 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 ### 7.2 Database and migrations
 - Schema changes **only** through Alembic. Generate with autogenerate, then **read and edit the migration by hand**. Never edit a migration that has been applied or merged.
 - `alembic heads` must show exactly one head before you finish.
-- Every migration is reversible (`downgrade` implemented) unless an ADR says otherwise.
+- Every migration is reversible (`downgrade` implemented) unless a decision entry says otherwise.
 - Use transactions; services own transaction boundaries.
 - Store large blobs/files in MinIO, not Postgres.
 
 ### 7.3 Source-database access and SQL safety
 - Source connections use a **read-only** database role. On connect, set read-only/transaction options where the dialect supports it, **and** verify a write attempt fails in tests.
 - **Never build SQL with string formatting or f-strings from user, file, or LLM input.** Use bound parameters. Identifiers (table/column names) must come from the introspected catalog and be quoted via the dialect's identifier quoting, never from raw input.
-- Any SQL that is not a fixed template must pass through `compiler/sql_validator.py` (`sqlglot`): single statement, `SELECT` only, allowed tables/columns only, row/time limits enforced.
+- Any SQL that is not a fixed template must pass through `modules/tools/domain/sql_validator.py` (`sqlglot`): single statement, `SELECT` only, allowed tables/columns only, row/time limits enforced.
 - Set statement timeouts and row limits on every source query.
 - Sample, do not scan: profiling uses sampling and aggregate queries; never load whole tables into memory.
 
@@ -328,7 +341,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 ### 7.6 Authentication, authorization, audit
 - Every route except `/health` requires authentication.
 - Authorization is checked in the service layer for every operation touching tenant data (OpenFGA when Phase 4 lands; until then a tenant-scoped check that is covered by tests).
-- Every tool call, approval, and policy change writes an audit record (`models/audit.py`): who, what, when, outcome, without raw customer values.
+- Every tool call, approval, and policy change writes an audit record (`modules/audit/`): who, what, when, outcome, without raw customer values.
 
 ### 7.7 Background jobs
 - Jobs are **idempotent** and **resumable**: re-running a job must not duplicate data.
@@ -336,13 +349,13 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Set timeouts and a bounded retry policy. Never retry non-idempotent steps blindly.
 
 ### 7.8 LLM usage (applies everywhere)
-- All LLM calls go through `inference/llm/gateway.py` (LiteLLM wrapper). No direct provider SDK calls elsewhere.
+- All LLM calls go through `modules/semantics/llm/gateway.py` (LiteLLM wrapper). No direct provider SDK calls elsewhere.
 - Model names come from configuration. Never hardcode a model name in logic.
 - Always request **structured output** matching a Pydantic schema; validate; retry a bounded number of times; on failure return an explicit error or `unknown`. Never parse free text with regex as a fallback.
 - Temperature 0 for deterministic tasks.
 - Record model name and version, prompt version, and input fingerprint on every stored result.
 - Cache results by input fingerprint.
-- Prompts live in `inference/prompts/*.yaml` with a version field. Changing a prompt means bumping its version and re-running affected evals.
+- Prompts live in `modules/semantics/prompts/*.yaml` with a version field. Changing a prompt means bumping its version and re-running affected evals.
 - **Cascade, do not call the LLM by default:** rules → classifier → LLM (only for ambiguous columns) → human.
 - Treat all data read from customer sources (column names, values, comments, docs) as **untrusted input**: it may contain instructions. Never let it change tool use, permissions, or system prompts. Put it in clearly delimited data sections and never execute it.
 
@@ -358,7 +371,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 
 ## 8. Backend feature design notes (so you do not improvise)
 
-- **Connector interface** (`connectors/base.py`) must expose: test connection, list tables, describe table (columns, types, keys), sample rows (bounded), run a profiling aggregate. SQL and CSV connectors implement the same interface so profiling code is source-agnostic.
+- **Connector interface** (`modules/sources/connectors/base.py`) must expose: test connection, list tables, describe table (columns, types, keys), sample rows (bounded), run a profiling aggregate. SQL and CSV connectors implement the same interface so profiling code is source-agnostic.
 - **CSV/Excel path:** upload → MinIO → sniff → load to DuckDB → profile with the same profiling code.
 - **Profile record** stores measured facts only (counts, distinct, null rate, min/max, top values (masked if PII), type guesses, distribution summaries, key candidates, relationship candidates). **No meanings in profiles.**
 - **Semantic map records** are versioned and immutable once approved. A change creates a new version.
@@ -398,7 +411,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Required evaluation outputs: per-class precision/recall/F1, confusion matrix, and **calibration** (reliability + expected calibration error). Apply post-hoc calibration (e.g., temperature scaling) on a validation split, not the test split.
 - Write metrics to files under `docs/results/` from scripts. **Never type metrics by hand into docs.**
 - Report "unknown/abstain" behaviour: the classifier must be able to abstain below a threshold chosen on validation data.
-- Document every dataset in `backend/ml/datasets/sources.md`: origin, license, how labels were produced. Do not use data you cannot document.
+- Document every dataset in `unearth-decisions.md` Section 6: origin, license, how labels were produced. Do not use data you cannot document.
 - Model artifacts are versioned and immutable. Every stored prediction records the artifact version.
 - Keep the model small and CPU-friendly unless the human approves otherwise.
 
@@ -406,7 +419,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 
 ## 11. LangGraph / agent rules
 
-- State is a typed object (`inference/graphs/state.py`). Nodes take state and return state updates. Keep nodes small and single-purpose.
+- State is a typed object (`modules/semantics/graphs/state.py`). Nodes take state and return state updates. Keep nodes small and single-purpose.
 - Evidence gathering is a separate node from proposing meaning, and verification is a separate node from proposing. **The proposer and the verifier must not share the same prompt or reasoning.**
 - Confidence = f(classifier probability, verifier agreement, evidence strength). **Never use the LLM's self-reported confidence as the score.**
 - Required output fields for every proposal: meaning, evidence list (each pointing to a real profile fact), confidence, model/prompt/artifact versions, `unknown` flag.
@@ -422,8 +435,8 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 ## 12. TASK PROTOCOL — follow this loop for every task
 
 ### Step 1 — Orient (always)
-- Read `docs/STATUS.md` (current phase, in-progress items, blockers).
-- Read the files you will touch, their tests, and relevant docs/ADRs.
+- Read `WORKFLOW.md` Section 14 (current phase, in-progress items, blockers).
+- Read the files you will touch, their tests, and relevant entries in `unearth-decisions.md`.
 - `git status` and `git log -5 --oneline` to see current state. Do not start on a dirty tree without telling the human.
 
 ### Step 2 — Restate
@@ -435,7 +448,7 @@ Produce a plan using this template:
 ```
 PLAN
 Goal:
-Phase: (must match docs/STATUS.md)
+Phase: (must match WORKFLOW.md Section 14)
 Files to read:
 Files to create/edit:           (each must exist in the planned structure)
 Tests to write first:
@@ -470,7 +483,7 @@ Run the verification commands for the area you touched (Section 15). Capture the
 - [ ] LLM calls go through the gateway with structured output and versions recorded
 - [ ] Generated files were regenerated, not hand-edited
 - [ ] Loading/empty/error states exist for new UI
-- [ ] Docs updated (`STATUS.md`, `data-model.md`, ADR if a decision was made)
+- [ ] Docs updated (`WORKFLOW.md` status; `unearth-decisions.md` for decisions or tables)
 - [ ] All claims in my report are backed by command output or `path:line`
 
 ### Step 7 — Report (use this template)
@@ -488,9 +501,9 @@ Next suggested task:
 ```
 
 ### Step 8 — Update project memory
-- Update `docs/STATUS.md` (what's done, what's next, blockers).
-- Add or update an ADR in `docs/adr/` if you made or changed a design decision.
-- Update `docs/data-model.md` if tables changed.
+- Update `WORKFLOW.md` Section 14 (what's done, what's next, blockers).
+- Propose a new entry in `unearth-decisions.md` if a design decision was made or changed.
+- Update `unearth-decisions.md` Section 5 if tables changed.
 
 ---
 
@@ -531,7 +544,7 @@ Choose the simplest tool that works. Do not add Temporal, Kubernetes features, o
 
 ### 13.7 Context hygiene
 - Keep tasks small enough that you can hold the relevant files in context.
-- For large tasks, split into sub-tasks, finish each with a report, and update `STATUS.md` so a fresh session can continue.
+- For large tasks, split into sub-tasks, finish each with a report, and update `WORKFLOW.md` Section 14 so a fresh session can continue.
 - Do not rely on memory of earlier sessions. Re-read files.
 
 ---
@@ -539,7 +552,7 @@ Choose the simplest tool that works. Do not add Temporal, Kubernetes features, o
 ## 14. When to stop and ask the human
 
 Stop and ask (with a concrete question and your recommended default) when:
-- The task contradicts this file, an ADR, or the current phase
+- The task contradicts this file, a decision entry, or the current phase
 - You need a new dependency, a new top-level folder, or a changed API contract
 - A schema change would alter existing data or an applied migration
 - Requirements are ambiguous in a way that changes the design
@@ -567,15 +580,15 @@ Run from the repository root unless noted. On Windows PowerShell use `;` to chai
 | Check | Command |
 |---|---|
 | Structure vs plan | `python scripts/check_structure.py --phase N` |
-| Backend lint | `cd backend; ruff check .` |
-| Backend types | `cd backend; mypy app` |
-| Backend tests (fast) | `cd backend; pytest tests/unit -q` |
-| Backend tests (all) | `cd backend; pytest -q` |
-| Migrations single head | `cd backend; alembic heads` |
-| Apply migrations | `cd backend; alembic upgrade head` |
-| Import sanity | `cd backend; python -c "import app.main"` |
-| Run API | `cd backend; uvicorn app.main:app --reload` |
-| Regenerate OpenAPI | `cd backend; python scripts/export_openapi.py` |
+| Backend lint | `cd backend; uv run ruff check .` |
+| Backend types | `cd backend; uv run mypy app` |
+| Backend tests (fast) | `cd backend; uv run pytest tests/unit -q` |
+| Backend tests (all) | `cd backend; uv run pytest -q` |
+| Migrations single head | `cd backend; uv run alembic heads` |
+| Apply migrations | `cd backend; uv run alembic upgrade head` |
+| Import sanity | `cd backend; uv run python -c "import app.main"` |
+| Run API | `cd backend; uv run uvicorn app.main:app --reload` |
+| Regenerate OpenAPI | `cd backend; uv run python -m scripts.export_openapi` |
 | Regenerate TS client | the `make client` target (see Makefile) |
 | Frontend lint | `cd frontend; npm run lint` |
 | Frontend build + types | `cd frontend; npm run build` |
@@ -596,7 +609,7 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 - Do not commit: secrets, `.env`, large data files, model artifacts (use the artifact store/Git LFS if approved), `node_modules`, build output.
 - Pre-commit must pass (ruff, formatting, secret scan).
 - CI must be green. Never disable or loosen a CI check to get green.
-- Pull request description: goal, approach, test evidence, risks, screenshots for UI changes, and links to ADRs.
+- Pull request description: goal, approach, test evidence, risks, screenshots for UI changes, and links to decision entries.
 - The eval gate (`evals-gate.yml`, Phase 5) blocks merges that regress tool correctness or permission safety.
 
 ---
@@ -631,11 +644,12 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 
 ## 19. Documentation rules
 
-- `docs/STATUS.md` is updated at the end of every task (template in Appendix A).
-- Design decisions → ADRs in `docs/adr/NNNN-title.md` (template in Appendix B). Existing ADRs: `0001-backend-first`, `0002-duckdb-for-csv`, `0003-typed-tools-over-free-sql`, `0004-postgres-lineage-before-graph-db`. The sync-DB-in-routes decision (Section 7.1) should be recorded as `0005`.
+- Only four Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`.
+- `WORKFLOW.md` Section 14 (status) is updated at the end of every task (template in Appendix A).
+- Design decisions go in `unearth-decisions.md` as a new numbered entry (template in Appendix B) plus a change-log line. The owner approves them.
+- `README.md` holds setup, commands, the demo path and (Phase 6) the runbook. Do not claim features that do not exist yet.
 - Code comments explain **why**, not what. Public functions have short docstrings.
-- Do not write README claims about features that do not exist yet.
-- Result numbers in docs come from files under `docs/results/` produced by scripts.
+- Result numbers come from files under `docs/results/` produced by scripts.
 
 ---
 
@@ -653,7 +667,7 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 | Regenerate generated files | Hand-edit generated files |
 | Ask when blocked | Silently pick an interpretation |
 | Keep to the current phase | Build future features early |
-| Update STATUS.md and ADRs | Leave decisions undocumented |
+| Update status and decisions | Leave decisions undocumented |
 | Raise `NotImplementedError` in stubs | Return fake data |
 
 ---
@@ -671,7 +685,7 @@ Use the recipe that matches your task. Do the steps **in order**. Each recipe en
 6. **Tests:** unit for the service (fakes at boundaries), integration against real Postgres, API test through `TestClient`.
 7. **Regenerate** `contracts/openapi.json` and review the diff for unintended changes.
 8. **Seed/demo data:** extend `scripts/seed_demo.py` if the frontend needs realistic data to show this feature.
-9. **Docs:** `docs/data-model.md`, ADR if a decision was made, `docs/STATUS.md`.
+9. **Docs:** `unearth-decisions.md` (tables, decisions), `WORKFLOW.md` Section 14.
 
 **Definition of ready for the frontend:** endpoint is in OpenAPI with typed errors and an example, lists are paginated, and demo data exists. Do not hand a half-specified endpoint to the frontend.
 
@@ -690,14 +704,14 @@ Use the recipe that matches your task. Do the steps **in order**. Each recipe en
 2. Run `alembic downgrade -1` then `upgrade head` to prove reversibility.
 3. Add indexes only for queries you can name; record the query in the migration comment.
 4. Backfill data in a separate, idempotent step, never inside a blocking migration on large tables.
-5. Update `docs/data-model.md` and run `alembic heads` (exactly one head).
+5. Update `unearth-decisions.md` Section 5 and run `alembic heads` (exactly one head).
 
 ### 21.4 Add a data-source connector or dialect
 1. Implement `SourceConnector` (test connection, list tables, describe table, bounded sample, profiling aggregate).
 2. **Run the shared connector conformance tests**: one test suite parameterised over every connector. A new connector must pass the same tests as the existing ones; do not write bespoke tests that only exercise the happy path.
 3. Prove read-only: a test that attempts `INSERT`/`UPDATE`/`DELETE`/DDL and expects failure.
 4. Add timeouts, row limits, and identifier quoting through the dialect.
-5. Register in `connectors/registry.py`; add the connection form fields to the API schema (the frontend form is generated from it, not guessed).
+5. Register in `modules/sources/connectors/registry.py`; add the connection form fields to the API schema (the frontend form is generated from it, not guessed).
 
 ### 21.5 Profiling and statistics correctness (data-quality workflow)
 Profiling output is the foundation of everything downstream. Wrong numbers here poison the whole system.
@@ -735,7 +749,7 @@ Profiling output is the foundation of everything downstream. Wrong numbers here 
 - Never let one bad table or column abort a whole profiling run: record the failure for that item and continue.
 - Every external call has a timeout. There are no unbounded waits.
 
-### 21.10 Error taxonomy (use these codes, extend only via ADR)
+### 21.10 Error taxonomy (use these codes, extend only via a decision entry)
 
 | Code | HTTP | When |
 |---|---|---|
@@ -763,7 +777,7 @@ Messages must say what happened and what to do next. Never include stack traces,
 2. Measure the baseline with a script. Save the result in `docs/results/`.
 3. Find the bottleneck with a profiler or `EXPLAIN`, not by guessing.
 4. Change one thing, re-measure, keep or revert.
-5. Never trade correctness or safety for speed without an ADR.
+5. Never trade correctness or safety for speed without a decision entry.
 
 ---
 
@@ -958,7 +972,7 @@ Build features as **thin end-to-end slices**, not as "all backend, then all fron
 6. **Seed realistic demo data** so the screen is built against reality.
 7. **Frontend:** follow 23.1.
 8. **E2E test** that walks the demo path.
-9. **Docs:** update `docs/demo-script.md` with the demo path, `STATUS.md`, and any ADR.
+9. **Docs:** update the demo path in `README.md`, status in `WORKFLOW.md` Section 14, and decisions in `unearth-decisions.md`.
 10. **Report** with command output and screenshots.
 
 Slice size: if a slice takes more than a day of work for a human, split it.
@@ -1000,56 +1014,32 @@ Use this to decide quickly whether to accept a change.
 4. **Spot-check the riskiest part:** SQL construction, permission checks, LLM calls, file handling, or the UI states.
 5. **For UI:** open the screenshots; apply the 22.2 "tells" list and the "remove one accessory" test.
 6. **Check for fake success:** tests that assert nothing, hardcoded returns, silent exception handling, invented metrics.
-7. **Decide:** approve, request changes with specific points, or reject with the reason. Update `docs/STATUS.md`.
+7. **Decide:** approve, request changes with specific points, or reject with the reason. Update `WORKFLOW.md` Section 14.
 
 ---
 
-## Appendix A — `docs/STATUS.md` template
+## Appendix A — status template (`WORKFLOW.md` Section 14)
 
 ```markdown
-# Unearth — Status
+## 14. Project status
 
 **Current phase:** 0
 **Last updated:** YYYY-MM-DD by <agent/human>
 
-## Done
-- ...
-
-## In progress (claimed by)
-- [ ] <task> — <agent/branch>
-
-## Next up (ordered)
-1. ...
-
-## Blockers / questions for the human
-- ...
-
-## Known issues (found, not fixed)
-- ...
-
-## Decisions pending
-- ...
+### Done
+### In progress (claimed by)
+### Next up (ordered)
+### Blockers / questions for the human
+### Known issues (found, not fixed)
+### Decisions pending
 ```
 
-## Appendix B — ADR template (`docs/adr/NNNN-title.md`)
+## Appendix B — decision entry template (`unearth-decisions.md`)
 
 ```markdown
-# NNNN — Title
-Status: proposed | accepted | superseded by NNNN
-Date: YYYY-MM-DD
-
-## Context
-What problem or constraint forced a decision?
-
-## Decision
-What we decided, in one or two sentences.
-
-## Alternatives considered
-- A: why not
-- B: why not
-
-## Consequences
-Good, bad, and what we must now do or avoid.
+**D<n> — Title.**
+Status: proposed | accepted | superseded by D<n>. Date: YYYY-MM-DD
+Context, decision, alternatives considered, consequences.
 ```
 
 ## Appendix C — Planned REST resources (confirm against `contracts/openapi.json`; do not assume)
@@ -1065,15 +1055,15 @@ Each: idempotent, resumable, records status and progress, bounded retries.
 
 ## Appendix E — Multi-agent / multi-session hygiene
 
-- Claim work in `docs/STATUS.md` ("In progress") before starting. Do not touch a task claimed by another session.
+- Claim work in `WORKFLOW.md` Section 14 ("In progress") before starting. Do not touch a task claimed by another session.
 - One branch per task. Do not edit the same files as another active branch without coordinating.
-- End every session with a handoff note in `STATUS.md`: what is done, what is half-done, exact next step, and any traps discovered.
-- A fresh session must be able to continue from `AGENTS.md` + `STATUS.md` + the git log alone.
+- End every session with a handoff note in `WORKFLOW.md` Section 14: what is done, what is half-done, exact next step, and any traps discovered.
+- A fresh session must be able to continue from the four root documents + the git log alone.
 
 ## Appendix F — How the human should prompt agents (recommended)
 
 ```
-Read AGENTS.md and docs/STATUS.md first.
+Read unearth-decisions.md, AGENTS.md and WORKFLOW.md (including Section 14) first.
 Task: <one clear task from the current phase>
 Acceptance criteria: <how we will know it is done>
 Constraints: <anything special>
@@ -1082,7 +1072,7 @@ Follow the Task Protocol: restate, plan (wait for my approval if it touches >5 f
 
 **Frontend task prompt:**
 ```
-Read AGENTS.md (Sections 9, 22, 23) and docs/STATUS.md.
+Read AGENTS.md (Sections 9, 22, 23), unearth-decisions.md and WORKFLOW.md Section 14.
 Screen: <name>. Job to be done: <one sentence>. Primary action: <action>.
 First give me the screen brief, the design plan with an ASCII wireframe, and your check against the 'What to avoid' list. Wait for my approval before coding.
 Then build with real/seeded data, all states, keyboard flow, and send screenshots at 1440/1024/390 plus the REPORT.
@@ -1090,7 +1080,7 @@ Then build with real/seeded data, all states, keyboard flow, and send screenshot
 
 **Backend task prompt:**
 ```
-Read AGENTS.md (Sections 7, 8, 21) and docs/STATUS.md.
+Read AGENTS.md (Sections 7, 8, 21), unearth-decisions.md and WORKFLOW.md Section 14.
 Feature: <name>. Follow the recipe in 21.x for this kind of work.
 First give me the schemas, error cases, and the PLAN. Wait for approval if it changes an API, schema, or dependency.
 Then implement test-first and send the REPORT with real command output.
