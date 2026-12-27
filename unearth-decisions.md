@@ -385,7 +385,17 @@ d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README
 
 > **D35 note:** `frontend/README.md` was deleted under D35 at the owner's request; root `frontend.md` (D34) is the sole frontend specification. Historical D15/D34 text and change-log rows are retained as written.
 
----
+## D36 — Visual System (Constellation on Black)
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Replaces:** D15 palette/fonts and `AGENTS.md` §22 visual rules.
+- **Decision:** Adopt the constellation-on-black visual system defined in `frontend.md`.
+  - Pure Void (`#000000`) canvas across all pages.
+  - Uppercase nav, button, and eyebrow labels (`14px`, weight `600`, `0.025em` tracking, `"ss01"`).
+  - Scroll-driven 3D instanced particles and gradients are allowed **inside the particle scene and logo only**, and **on public pages (`/`, `/login`) only**.
+  - Workbench routes (`/app/*`) use the exact same tokens with **no particles and no smooth scroll**.
+  - `PPNeueMontreal` requires a web license before shipping; do not commit commercial font files to a public repo. Use `@fontsource/inter` as fallback until licensed.
+  - All `AGENTS.md` §22 usability, copy, and accessibility rules continue to apply unchanged.
 
 ## Change log
 
