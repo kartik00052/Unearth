@@ -1,8 +1,8 @@
-# DECISIONS.md — Unearth
+# unearth-decisions.md — Unearth
 
-> **File: `unearth-decisions.md` (repository root).** Written 2026-12-07 as recommended defaults. **They become binding when you commit this file.**
-> Agents: treat every decision here as approved and do not re-ask. If a decision turns out wrong, stop and report it (do not work around it). The owner changes a decision by editing this file and adding a dated line to the change log (end of file).
-> These close the open items in `WORKFLOW.md` Section 1.2–1.3. Library versions are **not** decided here: the agent must check the installed/latest stable version and record it in `WORKFLOW.md` Section 14.
+> **File: `unearth-decisions.md` (repository root).** Written 2026-12-07 as recommended defaults; D1–D20 and D24 are accepted, D21–D23 are proposed. **Accepted decisions become binding when accepted by the owner.**
+> Agents: treat every accepted decision here as approved and do not re-ask. Ask before the first task that depends on a proposed decision. If a decision turns out wrong, stop and report it (do not work around it). The owner changes a decision by editing this file and adding a dated line to the change log (end of file).
+> These close the historical conflicts in `WORKFLOW.md` Section 1. Library versions are **not** decided here: the agent must check the installed/latest stable version and record it in `WORKFLOW.md` Section 14.
 
 ---
 
@@ -10,8 +10,8 @@
 
 | ID | Decision | Short answer |
 |---|---|---|
-| D1 | Layout | Module-first modular monolith (workflow.md 4.3) — **approved** |
-| D2 | ADR numbering | Keep uploaded 0001/0002/0005; renumber old ones to 0006/0007 |
+| D1 | Layout | Module-first modular monolith (`WORKFLOW.md` §4.3) — **accepted** |
+| D2 | Historical numbering | Original 14 topic titles mapped to `D<n>` IDs; no separate decision files |
 | D3 | Authentication | Local email + password, short-lived JWT, rotating refresh token; API keys for agents/runtime |
 | D4 | Tenancy | One tenant per user in v1; `tenant_id` everywhere; Postgres RLS as backstop |
 | D5 | Runtimes | Python 3.12, PostgreSQL 17, Node 22, `uv`, `npm` |
@@ -25,35 +25,79 @@
 | D13 | Tools and policy | Four template families, default deny (Section 9) |
 | D14 | Repo state | Phase 0 starts with an inspection task (Section 10) |
 | D15 | Frontend design | §22 direction approved; signature + subtle craft motion; Schibsted Grotesk + Spline Sans Mono; `frontend/README.md` is the approved §19 exception |
+| D16 | PostgreSQL as metadata store | **accepted** (Section 2) |
+| D17 | Postgres lineage before graph database | **accepted** (Section 2) |
+| D18 | Sync DB in routes | **accepted** (Section 2) |
+| D19 | Backend first | **accepted** (Section 2) |
+| D20 | DuckDB for CSV/Excel | **accepted** (Section 2) |
+| D21 | Outbox and event bus | **proposed** (Section 2); ask before the first task that depends on it |
+| D22 | Signed contract bundle | **proposed** (Section 2); ask before the first task that depends on it |
+| D23 | Extraction switch and feature flags | **proposed** (Section 2); ask before the first task that depends on it |
+| D24 | Phase 0 owner rulings | **accepted** (Section 10) |
 
 ---
 
 ## 2. Architecture and process decisions
 
-**D1 — Layout.** Adopt the module-first layout with `facade.py` / `events.py` public surfaces, schema-per-module, no cross-module foreign keys, and the AST architecture test (workflow.md 4.1–4.8). Reason: nothing is built yet, so it costs nothing now and is expensive later.
+**D1 — Layout.** Adopt the module-first layout with `facade.py` / `events.py` public surfaces, schema-per-module, no cross-module foreign keys, and the AST architecture test (`WORKFLOW.md` §4.1–4.8). Reason: nothing is built yet, so it costs nothing now and is expensive later.
 
-**D2 — ADR numbers.**
+**D2 — Historical decision numbers.**
+Status: accepted. Date: 2026-12-07
 
-| ADR | Title |
+| Original title | Decision ID |
 |---|---|
-| 0001 | modular-monolith |
-| 0002 | postgresql-as-metadata-store |
-| 0003 | typed-tools-over-free-sql |
-| 0004 | postgres-lineage-before-graph-db |
-| 0005 | sync-db-in-routes (exists) |
-| 0006 | backend-first (was 0001) |
-| 0007 | duckdb-for-csv (was 0002) |
-| 0008 | authentication-and-credential-encryption |
-| 0009 | outbox-and-event-bus |
-| 0010 | tenant-isolation-and-rls |
-| 0011 | signed-contract-bundle |
-| 0012 | masked-payload-gateway-rule |
-| 0013 | job-queue-choice |
-| 0014 | extraction-switch-and-feature-flags |
+| modular-monolith | D1 |
+| postgresql-as-metadata-store | D16 |
+| typed-tools-over-free-sql | D13 |
+| postgres-lineage-before-graph-db | D17 |
+| sync-db-in-routes | D18 |
+| backend-first | D19 |
+| duckdb-for-csv | D20 |
+| authentication-and-credential-encryption | D3 |
+| outbox-and-event-bus | D21 |
+| tenant-isolation-and-rls | D4 |
+| signed-contract-bundle | D22 |
+| masked-payload-gateway-rule | D12 |
+| job-queue-choice | D6 |
+| extraction-switch-and-feature-flags | D23 |
 
-**D5 — Runtimes.** Python **3.12** (best wheel support for PyTorch, spaCy/Presidio); PostgreSQL **17**, pinned to the same major in `docker-compose.yml`, CI and Testcontainers (if 17 is unavailable in your environment, use 16 everywhere); Node 22 (README); `uv` for Python; `npm` for the frontend (README uses it). Pydantic v2, SQLAlchemy 2.x sync (ADR 0005), `psycopg` 3.
+D16–D20 are accepted because the documents already follow them; D21–D23 are proposed and require owner confirmation before the first task that depends on each.
 
-**D6 — Job queue.** Use ARQ **only if** a quick check shows it is still maintained and works with your Python version. Put it behind a `JobQueue` interface regardless. If the check fails, evaluate a PostgreSQL-backed queue (for example Procrastinate) instead, and record the result in ADR 0013 before Phase 1 task 1.2. The `jobs` table is the source of truth either way.
+**D5 — Runtimes.** Python **3.12** (best wheel support for PyTorch, spaCy/Presidio); PostgreSQL **17**, pinned to the same major in `docker-compose.yml`, CI and Testcontainers (if 17 is unavailable in your environment, use 16 everywhere); Node 22 (README); `uv` for Python; `npm` for the frontend (README uses it). Pydantic v2, SQLAlchemy 2.x sync (D18), `psycopg` 3.
+
+**D6 — Job queue.** Use ARQ **only if** a quick check shows it is still maintained and works with your Python version. Put it behind a `JobQueue` interface regardless. If the check fails, evaluate a PostgreSQL-backed queue (for example Procrastinate) instead, and record the result under D6 before Phase 1 task 1.2. The `jobs` table is the source of truth either way.
+
+**D16 — PostgreSQL as metadata store.**
+Status: accepted. Date: 2026-12-27
+Context: the documents already specify Postgres as the metadata store (`WORKFLOW.md` §4.8, §5). Decision: one PostgreSQL instance and one Alembic history with exactly one head; one Postgres schema per module plus `platform`; blobs and files live in MinIO, never in Postgres. Source data is read through read-only connectors, and CSV/Excel files are handled in isolated per-upload DuckDB files. Consequences: `pg_dump -n <schema>` remains the future data-move path; Alembic multi-schema behaviour must be verified on the installed version before use.
+
+**D17 — Postgres lineage before graph database.**
+Status: accepted. Date: 2026-12-27
+Context: lineage is already specified in Postgres (`AGENTS.md` §8, `WORKFLOW.md` §5 Phase 5). Decision: store lineage in `lineage_nodes` and `lineage_edges` (Postgres) and use NetworkX for analysis. Node types: `source_table`, `source_column`, `concept`, `tool`, `policy`, `eval`, `consumer`. Edge types: `joins_to`, `derived_from`, `used_by`, `protected_by`, `tested_by`. Use these exact names.
+
+**D18 — Sync DB in routes.**
+Status: accepted. Date: 2026-12-27
+Context: the documents already use synchronous routes (`AGENTS.md` §7.1, `WORKFLOW.md` §4.9 A9, D5). Decision: FastAPI endpoints are plain `def` using synchronous SQLAlchemy 2.x sessions (`psycopg` 3); long or heavy work goes to ARQ workers. Do not introduce `async` DB code without a new decision entry. Set DB `pool_size + max_overflow` to at least the allowed concurrent route threads and test under load.
+
+**D19 — Backend first.**
+Status: accepted. Date: 2026-12-27
+Context: the phase order is already fixed (`AGENTS.md` §4, `WORKFLOW.md` §5, §8.3). Decision: Phase 1 is backend only (Data in); Phase 2 adds the first frontend screens after the endpoint is in OpenAPI with typed errors and an example, lists are paginated, and demo data exists. Features are built as thin end-to-end slices.
+
+**D20 — DuckDB for CSV/Excel.**
+Status: accepted. Date: 2026-12-27
+Context: the CSV/Excel path is already specified (`AGENTS.md` §7.5, §8, `WORKFLOW.md` §4.2, §5). Decision: uploaded originals go to MinIO; parsed data is loaded into an isolated per-upload DuckDB file and profiled with the same `SourceConnector` interface as SQL sources so profiling code is source-agnostic. Never load a whole file into memory; stream and sample.
+
+**D21 — Outbox and event bus.**
+Status: proposed. Date: 2026-12-27
+Context: `WORKFLOW.md` §4.7 and §5 already describe module reactions. Decision: a module writes an event row to `platform.outbox_events` in the same transaction as its own change; a dispatcher (worker) delivers events to idempotent subscribers. Events are Pydantic models with `event_id`, `tenant_id`, `occurred_at`, `schema_version`. Ask before the first task that depends on this decision.
+
+**D22 — Signed contract bundle.**
+Status: proposed. Date: 2026-12-27
+Context: `WORKFLOW.md` §4.9 A5 and §5 task 4.5 already specify the bundle. Decision: each approved contract version produces a signed, immutable contract bundle (JSON in MinIO) containing the semantic-map version, tools, policies, and eval refs; `mcp_runtime` loads the bundle and never reads the metadata database. Ask before the first task that depends on this decision.
+
+**D23 — Extraction switch and feature flags.**
+Status: proposed. Date: 2026-12-27
+Context: `WORKFLOW.md` §4.9 A10 and §6 already describe safe, reversible extraction. Decision: feature flags and a per-module `*_client` switch (`inproc` / `http`), used only when a measured extraction trigger exists. Ask before the first task that depends on this decision.
 
 **Git and CI.** Feature branches named `feat/<phase>-<topic>`, Conventional Commits, no direct pushes to `main`. CI runs lint, types, tests, `alembic heads`, OpenAPI-is-current check, and frontend lint + build.
 
@@ -63,7 +107,7 @@
 
 ## 3. Authentication, tenancy, secrets
 
-**D3 — Authentication (ADR 0008).**
+**D3 — Authentication.**
 - **Users:** email + password. Hash with **argon2id**. Password minimum 12 characters, no composition rules, rate-limited login (per IP and per account).
 - **Session:** JWT access token (15 minutes, HS256, secret from the environment) + opaque refresh token (14 days) stored **hashed** in the database, rotated on every use, revoked on logout and on reuse detection.
 - **Roles (fixed set):** `owner`, `admin`, `reviewer`, `viewer`. Reviewers approve semantic maps; admins manage sources/policies; owners manage users.
@@ -71,7 +115,7 @@
 - **Seam for later:** an `AuthProvider` interface in `identity/` so OIDC can be added without touching routes.
 - **Every route** except `GET /api/v1/health` requires authentication; a parametrised test enforces this.
 
-**D4 — Tenancy (ADR 0010).**
+**D4 — Tenancy.**
 - A user belongs to exactly one tenant in v1. The tenant id comes only from the verified token/API key, never from request bodies.
 - Every table has `tenant_id`; every repository method takes it.
 - **Row-level security as a backstop:** run migrations as a separate owner role (`unearth_migrator`) and the app as a non-owner role (`unearth_app`) — table owners bypass RLS. Each request transaction runs `SET LOCAL app.tenant_id = '<uuid>'`; policies compare `tenant_id` to it. Two-tenant isolation tests run against the app role.
@@ -86,7 +130,7 @@ Any package not listed still needs approval (purpose, alternative, licence, main
 
 | Phase | Approved |
 |---|---|
-| 0 | `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary]`, `alembic`, `redis`, the queue library from D6, `pytest`, `httpx`, `testcontainers`, `ruff`, `mypy`, `pre-commit`, `PyJWT`, `argon2-cffi` |
+| 0 | `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary]`, `alembic`, `redis`, the queue library from D6, `pytest`, `httpx`, `testcontainers`, `ruff`, `mypy`, `pre-commit`, `PyJWT`, `argon2-cffi`, `opentelemetry-api`, `opentelemetry-sdk`, plus the standard Vite React-TS packages and ESLint (D24) |
 | 1 | `duckdb`, `minio` (Python client), `python-multipart`, `cryptography`, `charset-normalizer` (chosen over `chardet`, which is LGPL), `presidio-analyzer` + the small English spaCy model, `sqlalchemy` drivers for MySQL/MSSQL **only when those connectors are built** |
 | 2 | Frontend: `react`, `react-router`, `@tanstack/react-query`, `react-hook-form`, `zod`, `tailwindcss`, shadcn/ui, `lucide-react`, `vitest`, `@playwright/test`, `@axe-core/playwright`, `openapi-typescript` + `openapi-fetch` (small generated types + thin client) |
 | 3 | `torch` (CPU), `scikit-learn`, `litellm`, `langgraph` + its Postgres checkpointer package, `pyyaml`, `faker` |
@@ -134,7 +178,7 @@ profiling.relationship_candidates profile_id, child_column_id, parent_column_id,
 
 **Phase 3 tables (create then, same rules):**
 `semantics.concepts` (name, definition) · `semantics.semantic_map_versions` (source_id, version int, status `draft|approved|superseded`, approved_by, approved_at, classifier_artifact_version; approved rows immutable) · `semantics.proposals` (map_version_id, target_type `column|table`, target_id, meaning, concept_id, confidence real, confidence_label, is_unknown, evidence jsonb, model/prompt/artifact versions, input_fingerprint, degraded bool, status `pending|approved|edited|rejected`) · `semantics.reviews` (proposal_id, reviewer_id, action, edited_meaning, note).
-**Phase 4–5 tables:** decide at phase start by following the same rules; `tools.tool_versions` is immutable once approved; `lineage.lineage_nodes/edges` use the exact node/edge type names in workflow.md Phase 5.
+**Phase 4–5 tables:** decide at phase start by following the same rules; `tools.tool_versions` is immutable once approved; `lineage.lineage_nodes/edges` use the exact node/edge type names in `WORKFLOW.md` §5 (Phase 5).
 
 ---
 
@@ -144,7 +188,7 @@ profiling.relationship_candidates profile_id, child_column_id, parent_column_id,
 
 | Use | Data | Licence handling |
 |---|---|---|
-| **Held-out test + demo** | **Pagila** (PostgreSQL sample, PostgreSQL licence) and **Chinook** (sample music store database). Two real schemas with real foreign keys. | Verify each licence from its own repository before committing, and record it in `backend/ml/datasets/sources.md`. If a licence cannot be confirmed, replace it with a schema you write yourself. |
+| **Held-out test + demo** | **Pagila** (PostgreSQL sample, PostgreSQL licence) and **Chinook** (sample music store database). Two real schemas with real foreign keys. | Verify each licence from its own repository before committing, and record it in this file (Section 6). If a licence cannot be confirmed, replace it with a schema you write yourself. |
 | **Training + validation** | **Synthetic generator** (`backend/ml/data/synth.py`) using `faker`: for each semantic type (Section 7) several value generators and several name styles (clean, abbreviated, legacy like `cust_nm`, `FLD07`, language variants). Whole synthetic **schemas** are generated from seeds. | Own code + `faker`; document seeds and version. |
 | **Split** | By schema: seeds A→train, B→validation; Pagila/Chinook→test only, never used for tuning. | Test: no schema appears in two splits. |
 
@@ -160,7 +204,7 @@ profiling.relationship_candidates profile_id, child_column_id, parent_column_id,
 
 `person_name`, `email`, `phone`, `street_address`, `city`, `region_state`, `country`, `postal_code`, `url`, `ip_address`, `identifier_primary`, `identifier_foreign`, `currency_amount`, `quantity`, `percentage`, `rating`, `latitude`, `longitude`, `date`, `timestamp`, `duration`, `boolean_flag`, `status_or_category`, `free_text`, `other_unknown`.
 
-Adding or renaming a label requires an ADR (it invalidates trained artifacts and ground truth). `other_unknown` is a legitimate answer, and the system must prefer it over a guess.
+Adding or renaming a label requires a new `D<n>` decision entry (it invalidates trained artifacts and ground truth). `other_unknown` is a legitimate answer, and the system must prefer it over a guess.
 
 ---
 
@@ -205,11 +249,11 @@ These are **starting values**. Each is tuned only through the stated procedure, 
 
 **D12 — LLM.**
 - All calls go through the gateway (LiteLLM). **Model names are configuration only.** Development default: a small local model served through Ollama (no paid API required); a hosted model can be selected by environment variable. The agent must not hard-code a model name.
-- **Masking default is "stats-only":** the LLM receives column names, types, statistics and at most 5 **masked** sample values for non-PII columns; PII columns contribute no values. The gateway accepts only `MaskedPayload` (ADR 0012).
+- **Masking default is "stats-only":** the LLM receives column names, types, statistics and at most 5 **masked** sample values for non-PII columns; PII columns contribute no values. The gateway accepts only `MaskedPayload` (D12).
 - Timeouts 30 s, 2 retries with jittered backoff, circuit breaker, cache keyed by input fingerprint, temperature 0 for deterministic tasks.
 - Tests never call a live model; recorded realistic responses are used at the gateway boundary.
 
-**D13 — Generated tools (ADR 0003).** Phase 4 supports exactly four template families:
+**D13 — Generated tools.** Phase 4 supports exactly four template families:
 1. `lookup_by_key` — single row by a key column.
 2. `filtered_list` — equality filters on allow-listed columns, pagination, `limit` default 50, max 100.
 3. `aggregate` — `count/sum/avg/min/max` grouped by at most one allow-listed dimension.
@@ -223,14 +267,14 @@ Rules: parameters bound only; joins only along **confirmed** relationships and a
 ## 10. Repo state and first steps (D14)
 
 The agent has not seen your repo. **Task 0.0 is an inspection:** list what exists (`Makefile`, `docker-compose.yml`, `.env.example`, `scripts/`, `frontend/`, decision entries in this file), compare with `WORKFLOW.md` Phase 0, and report gaps. Do not recreate files that exist; extend them.
-Order after that: tasks 0.1 → 0.17 in `WORKFLOW.md`; Phase 0 stays small (no feature code).
+Order after that: tasks 0.1 → 0.17 in `WORKFLOW.md` §5 (0.16 before 0.15, D24); Phase 0 stays small (no feature code).
 
 **D15 — Frontend design direction and documentation exception.**
 Status: accepted. Date: 2026-12-24
-Context: the human wants a distinctive, premium, action-driven animated frontend that does not read as generic generated UI, and asked for the design specification to live in `frontend/README.md`. `Agents.md` §22 already fixes the design direction; §19 normally allows only four root Markdown documents; §22.7 restricts motion.
-Decision: use `Agents.md` §22 as written, with the Decode view as the hero; motion level "signature + subtle craft" (one approval-resolution signature moment plus restrained functional craft, no scroll reveals or animated gradients); self-hosted `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (both OFL-1.1, verified via `npm view`); `frontend/README.md` holds the approved design/engineering spec as an explicit human exception to §19.
+Context: the human wants a distinctive, premium, action-driven animated frontend that does not read as generic generated UI, and asked for the design specification to live in `frontend/README.md`. `AGENTS.md` §22 already fixes the design direction; §19 normally allows only four root Markdown documents; §22.7 restricts motion.
+Decision: use `AGENTS.md` §22 as written, with the Decode view as the hero; motion level "signature + subtle craft" (one approval-resolution signature moment plus restrained functional craft, no scroll reveals or animated gradients); self-hosted `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (both OFL-1.1, verified via `npm view`); `frontend/README.md` holds the approved design/engineering spec as an explicit human exception to §19.
 Alternatives considered: root `README.md` only (rejected by human); signature-only motion (subtle craft preferred); other font pairings (deferred to token change).
-Consequences: `frontend/README.md` is maintained alongside the four root documents; Phase 2 and Phase 3 task 3.14 implement the spec; visual QA follows `Agents.md` §23.2 before any screen is reported done.
+Consequences: `frontend/README.md` is maintained alongside the four root documents; Phase 2 and Phase 3 task 3.14 implement the spec; visual QA follows `AGENTS.md` §23.2 before any screen is reported done.
 
 ---
 
@@ -240,7 +284,14 @@ Consequences: `frontend/README.md` is maintained alongside the four root documen
 2. Confirm Pagila and Chinook licences are acceptable to you (the agent will quote them) — or name your own schema.
 3. Hand-label `demo/ground_truth.yaml` (agent drafts; you correct).
 4. Decide your LLM access (local Ollama or a hosted key) before Phase 3.
-5. ~~Decide whether the frontend uses the design direction in `Agents.md` Section 22 as written~~ — approved 2026-12-24 (D15).
+5. ~~Decide whether the frontend uses the design direction in `AGENTS.md` Section 22 as written~~ — approved 2026-12-24 (D15).
+
+**D24 — Phase 0 owner rulings.**
+Status: accepted. Date: 2026-12-27
+a. Phase 0 includes one empty baseline Alembic revision, so `alembic heads` shows exactly one head (D24a).
+b. Phase 0 may add `opentelemetry-api`, `opentelemetry-sdk`, the standard Vite React-TS packages, and ESLint (D24b).
+c. Task 0.16 (frontend skeleton) runs before task 0.15 (CI + pre-commit) (D24c).
+d. Settings load `.env` from the repository root regardless of the working directory (D24d).
 
 ---
 
@@ -251,3 +302,6 @@ Consequences: `frontend/README.md` is maintained alongside the four root documen
 | 2026-12-07 | Initial recommended decisions | proposed |
 | 2026-12-24 | Consolidated documentation into four root files; status in `WORKFLOW.md` §14, metrics in `docs/results/` | opencode |
 | 2026-12-24 | D15 — frontend design spec in `frontend/README.md`, signature + subtle craft motion, verified font packages | human + opencode |
+| 2026-12-27 | Owner rulings a–d recorded as D24 (empty baseline Alembic revision, Phase 0 dependencies, 0.16 before 0.15, repo-root `.env`) | human |
+| 2026-12-27 | D16–D20 accepted for choices already followed by the documents; D21–D23 proposed, with owner confirmation required before the first task that depends on each | human + opencode |
+| 2026-12-27 | Aligned the four root documents: numbered decision references replace historical numbering, task 0.1 verifies required content, dataset licences recorded in Section 6 | opencode |

@@ -16,7 +16,7 @@
 5. Code already in the repo
 6. Your own assumptions (lowest, and you must label them as assumptions)
 
-**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files. Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
+**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files (sole approved exception: `frontend/README.md`, D15). Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
 
 **Reading protocol (to save context and avoid ignoring rules):**
 - Always apply: Sections 1, 2, 3, 12, 13.
@@ -138,7 +138,7 @@ These exist to stop hallucination and quiet damage. Breaking one is a failure ev
 Work strictly in order. Each phase has **deliverables** and **acceptance criteria**. A phase is done only when every acceptance item is demonstrated with real command output.
 
 ### Phase 0 — Foundations
-**Deliverables:** repo skeleton, Docker Compose (Postgres, Redis, MinIO), config via environment, health endpoint, Alembic set up with one head, first test, CI workflows (`ci-backend.yml`, `ci-frontend.yml`), pre-commit, empty Vite app building.
+**Deliverables:** repo skeleton, Docker Compose (Postgres, Redis, MinIO), config via environment, health endpoint, Alembic set up with one empty baseline revision (one head; D24), first test, CI workflows (`ci-backend.yml`, `ci-frontend.yml`), pre-commit, empty Vite app building.
 **Acceptance:**
 - `python scripts/check_structure.py --phase 0` reports nothing missing
 - `pytest -q` passes (at least the health test)
@@ -307,7 +307,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Dependency direction: `router → service → (repo, domain, other modules' facades) → models`. `domain/` never imports `router`, `service`, `repo`, or `db`.
 - Naming: `snake_case` modules/functions, `PascalCase` classes, plural table names, `*_id` foreign keys, timestamps `created_at`/`updated_at` in UTC.
 - Pagination is mandatory on every list endpoint. No unbounded queries.
-- Configuration only via `core/config.py` (`pydantic-settings`). No `os.environ` calls scattered in code.
+- Configuration only via `core/config.py` (`pydantic-settings`). No `os.environ` calls scattered in code. Settings load `.env` from the repository root regardless of the working directory (D24).
 - Logging: structured, through `core/logging.py`. **Never log secrets, connection strings, raw customer values, or PII.**
 - Errors: raise typed exceptions from `core/errors.py`; one global handler maps them to the API error shape `{ "error": { "code": str, "message": str, "details": object|null } }`.
 
@@ -644,7 +644,7 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 
 ## 19. Documentation rules
 
-- Only four Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`.
+- Only four root Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`; `frontend/README.md` is the approved D15 exception.
 - `WORKFLOW.md` Section 14 (status) is updated at the end of every task (template in Appendix A).
 - Design decisions go in `unearth-decisions.md` as a new numbered entry (template in Appendix B) plus a change-log line. The owner approves them.
 - `README.md` holds setup, commands, the demo path and (Phase 6) the runbook. Do not claim features that do not exist yet.

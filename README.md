@@ -2,9 +2,9 @@
 
 **Unearth undocumented databases and turn them into secure, tested tools for AI agents.**
 
-Unearth is a semantic discovery and governance platform that profiles data sources,
-infers business meaning with supporting evidence, generates controlled business tools,
-and monitors changes that may affect their correctness.
+Unearth is intended to profile data sources, infer business meaning with supporting
+evidence, generate controlled business tools, and monitor changes that may affect
+their correctness. See `WORKFLOW.md` Section 14 for the current phase and status.
 
 ## Applications
 
@@ -12,8 +12,9 @@ and monitors changes that may affect their correctness.
 - `frontend/` — React and TypeScript dashboard.
 - `backend/ml/` — model training and evaluation.
 - `backend/mcp_runtime/` — MCP tool runtime.
-- Root `.md` files — the four project documents: `AGENTS.md` (rules), `WORKFLOW.md` (build order, architecture, status in Section 14), `unearth-decisions.md` (decisions, dependencies, data model, demo datasets), `README.md` (setup and commands).
+- Root `.md` files — the four project documents (no other Markdown files): `AGENTS.md` (rules, UI design direction, task protocol), `WORKFLOW.md` (build order, architecture, status in Section 14), `unearth-decisions.md` (decisions, approved dependencies, data model in Section 5, demo datasets in Section 6), `README.md` (setup and commands; runbook and demo-script sections are added when built).
 - `demo/` — demonstration datasets and scripts.
+- `docs/results/` — script-generated metrics (not Markdown, never hand-typed).
 
 ## Development status
 
@@ -43,4 +44,5 @@ npm run build
 ```
 
 Configuration is read from environment variables. Copy `.env.example` to `.env`
-in the repository root and adjust the values before starting the API.
+in the repository root and adjust the values before starting the API. Settings
+load `.env` from the repository root regardless of the working directory (D24).
