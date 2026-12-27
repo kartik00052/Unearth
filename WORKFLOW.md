@@ -11,7 +11,7 @@
 ## 0. How to use this file
 
 **The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`.
-Do not create other Markdown files. Status lives in Section 14 of this file, decisions and the data model in `unearth-decisions.md`, setup and commands in `README.md`, and script-generated metrics (not Markdown) in `docs/results/`.
+Do not create other Markdown files (approved exceptions: `frontend/README.md`, D15, kept until deletion requested; root `frontend.md`, D34, authoritative frontend spec). Status lives in Section 14 of this file, decisions and the data model in `unearth-decisions.md`, setup and commands in `README.md`, and script-generated metrics (not Markdown) in `docs/results/`.
 
 **Priority when instructions conflict**
 1. The human's latest explicit instruction
@@ -29,7 +29,7 @@ Do not create other Markdown files. Status lives in Section 14 of this file, dec
 
 ## 1. Source document state
 
-All decisions, the data model (Section 5 of `unearth-decisions.md`), and dataset documentation (Section 6 of `unearth-decisions.md`) live in `unearth-decisions.md`; security and API rules live in `AGENTS.md` §7–8 and Section 8 of this file; setup and commands live in `README.md`. The historical conflicts C1–C6 were resolved by D1–D6 and the `uv run` convention (Section 9). No separate decision or architecture Markdown files are created (`frontend/README.md` is the approved D15 exception).
+All decisions, the data model (Section 5 of `unearth-decisions.md`), and dataset documentation (Section 6 of `unearth-decisions.md`) live in `unearth-decisions.md`; security and API rules live in `AGENTS.md` §7–8 and Section 8 of this file; setup and commands live in `README.md`. The historical conflicts C1–C6 were resolved by D1–D6 and the `uv run` convention (Section 9). No separate decision or architecture Markdown files are created (approved exceptions: `frontend/README.md`, D15, kept until deletion requested; root `frontend.md`, D34, authoritative frontend spec).
 
 ---
 
@@ -39,7 +39,7 @@ All decisions, the data model (Section 5 of `unearth-decisions.md`), and dataset
 
 **Pipeline:** Connect/Upload → Profile → Infer meaning (rules → PyTorch classifier → LLM → human review) → Approve → Compile typed tools → Enforce policy → Evaluate → Watch for drift → Re-validate.
 
-**Stack:** FastAPI (sync `def` routes, SQLAlchemy 2.x sync sessions, `psycopg` 3), Pydantic v2, Alembic, PostgreSQL (metadata), Redis + ARQ (jobs), MinIO (files), DuckDB (CSV/Excel), LangGraph + LiteLLM (inference), PyTorch (classifier), OpenFGA (authorization), `sqlglot` (SQL validation), Presidio (PII), React + TypeScript + Vite + TanStack Query + Tailwind + shadcn/ui + React Flow, `uv` for Python, Node 22+.
+**Stack:** FastAPI (sync `def` routes, SQLAlchemy 2.x sync sessions, `psycopg` 3), Pydantic v2, Alembic, PostgreSQL (metadata and Procrastinate jobs, D25), SeaweedFS (files, D26), DuckDB (CSV/Excel), LangGraph + LiteLLM (inference, D31), PyTorch (classifier), compiled policy rules (authorization, D30), `sqlglot` (SQL validation), Presidio (PII), React + TypeScript + Vite + TanStack Query + Tailwind + shadcn/ui + `@xyflow/react` (D29), `uv` for Python, Node 22+.
 
 **Non-goals:** a general chatbot; any write access to customer databases; free-form SQL by agents; features beyond the current phase.
 
@@ -86,7 +86,7 @@ Use the BLOCKED template (Section 10.4) with a recommended default.
 | Process | Entry | Purpose | Scales by |
 |---|---|---|---|
 | `api` | `app.main:app` | HTTP control plane; thin handlers | replicas (stateless) |
-| `worker` | `app.platform.jobs.worker` | Runs ARQ jobs (profiling, inference, compile, evals, drift, reports) | worker count per queue |
+| `worker` | `app.platform.jobs.worker` | Runs Procrastinate jobs (profiling, inference, compile, evals, drift, reports) | worker count per queue |
 | `mcp_runtime` | `backend/mcp_runtime` | Serves generated tools to agents; **customers run this** | replicas next to the customer's data |
 | `ml` (offline) | `backend/ml` | Training and evaluation; **never imported by api or worker** | n/a |
 | `frontend` | `frontend/` | React dashboard | CDN/static |
@@ -103,7 +103,7 @@ The `api`, `worker` image targets are built from the same code with different co
 | `profiling` | `profiles`, `profile_columns`, `relationship_candidates`, PII flags | `profiling/` |
 | `semantics` | `concepts`, `semantic_map_versions`, `proposals`, `reviews`; classifier loader; LLM gateway; LangGraph graphs | `inference/` |
 | `tools` | `tools`, `tool_versions`; compiler; `sql_validator`; contract bundles | `compiler/` |
-| `policy` | policy definitions; masking; row/column filters; permission tester; OpenFGA adapter | `policy/` |
+| `policy` | policy definitions; compiled allow/mask/deny rules; masking; row/column filters; permission tester; `PolicyEngine` (D30) | `policy/` |
 | `evals` | `eval_cases`, `eval_runs`, results | `evals/` |
 | `drift` | `snapshots`, `drift_events`; schedulers; alerts | `drift/` |
 | `lineage` | `lineage_nodes`, `lineage_edges`; NetworkX analysis | `lineage/` |
@@ -120,7 +120,7 @@ backend/app/
 ├── db/                          # base.py (DeclarativeBase, naming convention, mixins) session.py
 ├── platform/
 │   ├── events/                  # bus.py outbox.py (table + dispatcher)
-│   ├── jobs/                    # models.py (jobs table) queue.py (JobQueue interface) arq_queue.py worker.py
+│   ├── jobs/                    # models.py (jobs table) queue.py (JobQueue interface) procrastinate_queue.py worker.py
 │   └── observability/           # tracing.py metrics.py
 └── modules/
     └── <module>/
@@ -220,7 +220,7 @@ Examples: `SourceProfiled`, `SemanticMapApproved`, `ToolApproved`, `DriftDetecte
 - One PostgreSQL instance and **one Alembic history (exactly one head)** at first.
 - **One Postgres schema per module** (`sources`, `profiling`, …) plus `platform`. Models set `MetaData(schema=...)`. This makes `pg_dump -n <schema>` the future data move. Verify Alembic multi-schema behaviour (`include_schemas`, `version_table_schema`) on the installed version before use.
 - Every table has `id` (UUID), `tenant_id`, `created_at`, `updated_at` (UTC).
-- Blobs/files live in MinIO, never in Postgres.
+- Blobs/files live in SeaweedFS (S3 API), never in Postgres (D26).
 
 ### 4.9 Architecture improvements (each is a proposal; becomes real only through a `D<n>` entry in `unearth-decisions.md`)
 
@@ -230,10 +230,10 @@ Examples: `SourceProfiled`, `SemanticMapApproved`, `ToolApproved`, `DriftDetecte
 | A2 | Schema-per-module and no cross-module FKs | Data can move with the module | D1, D16 |
 | A3 | Transactional outbox + in-process event bus | Reliable module reactions now; swap transport for a broker later without changing modules | D21 |
 | A4 | Tenant isolation in depth: `tenant_id` on every table, repo methods require `tenant_id`, and PostgreSQL row-level security as a backstop | One missed filter must not leak another customer's data. Test with two tenants. | D4 |
-| A5 | Signed, immutable **contract bundle** (JSON in MinIO) per approved contract version; `mcp_runtime` loads the bundle and never reads the metadata database | Runtime can be deployed in the customer's network with only read-only source access and the bundle | D22 |
+| A5 | Signed, immutable **contract bundle** (JSON in SeaweedFS via S3 API) per approved contract version; `mcp_runtime` loads the bundle with Ed25519 + `key_id`, replay protection, and fail-closed behaviour (D32), and never reads the metadata database | Runtime can be deployed in the customer's network with only read-only source access and the bundle | D22, D32 |
 | A6 | `MaskedPayload` type: the LLM gateway **accepts only** `MaskedPayload`, produced only by `policy.masking` | Makes "no raw data to an LLM" a type error, not a convention | D12 |
 | A7 | Source credentials encrypted at rest through `core/secrets.py` (envelope encryption; key from environment/KMS); UI only sees "set" status | Customer DB credentials are the highest-value data we hold | D3 |
-| A8 | `JobQueue` interface in front of ARQ; `jobs` table is the source of truth, queue is transport | Swap queue (or add Temporal later) without touching modules | D6 |
+| A8 | `JobQueue` interface in front of Procrastinate; `jobs` table is the source of truth, queue is transport | Swap queue without touching modules | D25 |
 | A9 | Thread-pool and DB-pool sizing rule for sync routes: FastAPI runs `def` routes in a worker thread pool; set DB `pool_size + max_overflow` to at least the allowed concurrent route threads, and test under load | Prevents "pool exhausted" under concurrency with sync routes | D18 |
 | A10 | Feature flags and a per-module `*_client` switch (`inproc` / `http`) | Safe, reversible extraction | D23 |
 | A11 | Contract tests for every facade (the same test suite runs against the in-process implementation and, later, the HTTP client) | Proves a service split did not change behaviour | D1 |
@@ -250,12 +250,12 @@ For each new file, also add its test file under `backend/tests/{unit,integration
 
 ### Phase 0 — Foundations
 
-**Approved for Phase 0 (D7, D24):** `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary]`, `alembic`, `redis`, the queue library from D6, `pytest`, `httpx`, `testcontainers`, `ruff`, `mypy`, `pre-commit`, `PyJWT`, `argon2-cffi`, `opentelemetry-api`, `opentelemetry-sdk`, plus the standard Vite React-TS packages and ESLint in `frontend/`. Everything else waits for its phase.
+**Approved for Phase 0 (D7, D24, D25, D27, D28, D33):** `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary]`, `alembic`, `procrastinate[alembic]`, `pytest`, `httpx`, `testcontainers`, `ruff`, `mypy`, `pre-commit`, `PyJWT`, `argon2-cffi`, `opentelemetry-api`, `opentelemetry-sdk`, plus the standard Vite React-TS packages, `typescript ~6.0.2`, `@hey-api/openapi-ts@0.99.0`, and `oxlint` in `frontend/`. Everything else waits for its phase; lockfiles are committed with hashes, CI uses `uv sync --locked` / `npm ci`, and no release younger than 14 days is adopted unless it is a security fix (D33).
 
 | # | Task | File(s) | What to write |
 |---|---|---|---|
 | 0.0 | Inspect repo state (D14) | Section 14, `unearth-decisions.md` | List what exists (`Makefile`, `docker-compose.yml`, `.env.example`, `scripts/`, `frontend/`, decision entries in `unearth-decisions.md`), compare with Phase 0 (Section 5), and report gaps; record status in Section 14. |
-| 0.1 | Verify documentation content | `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md` | Check that required content exists in the four files: status (`WORKFLOW.md` §14; template `AGENTS.md` Appendix A), decisions (`unearth-decisions.md` D1–D24), data model (`unearth-decisions.md` §5), security (`AGENTS.md` §7, `unearth-decisions.md` §3 and §9), architecture (`WORKFLOW.md` §4), API conventions (`AGENTS.md` §7, `WORKFLOW.md` §8), dataset sources (`unearth-decisions.md` §6), generated metrics (`docs/results/`), and setup/commands (`README.md`). List anything missing; do not invent it. Runbook and demo-script sections are added to `README.md` when built (Phase 6). |
+| 0.1 | Verify documentation content | `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md` | Check that required content exists in the four files: status (`WORKFLOW.md` §14; template `AGENTS.md` Appendix A), decisions (`unearth-decisions.md` D1–D34), data model (`unearth-decisions.md` §5), security (`AGENTS.md` §7, `unearth-decisions.md` §3 and §9), architecture (`WORKFLOW.md` §4), API conventions (`AGENTS.md` §7, `WORKFLOW.md` §8), dataset sources (`unearth-decisions.md` §6), generated metrics (`docs/results/`), and setup/commands (`README.md`). List anything missing; do not invent it. Runbook and demo-script sections are added to `README.md` when built (Phase 6). |
 | 0.2 | Tooling config | `backend/pyproject.toml` | `requires-python`, dependencies, `[tool.ruff]`, `[tool.mypy] strict = true`, `[tool.pytest.ini_options]`. Pin via `uv.lock`. |
 | 0.3 | Settings | `core/config.py` (path: `backend/app/core/config.py`) | See snippet below. Names must match `.env.example`. |
 | 0.4 | Errors | `backend/app/core/errors.py` | `AppError` base + subclasses from taxonomy (Section 8.4) and one handler producing `{"error": {"code","message","details"}}`. |
@@ -267,7 +267,7 @@ For each new file, also add its test file under `backend/tests/{unit,integration
 | 0.10 | Architecture test | `tests/unit/test_import_boundaries.py` | Section 4.6. |
 | 0.11 | Tests | `tests/unit/test_health.py`, `tests/unit/test_errors.py` | Health returns 200 and payload; an `AppError` maps to the standard shape. |
 | 0.12 | Scripts | `scripts/check_structure.py`, `backend/scripts/export_openapi.py` | Checker lists missing planned paths per `--phase N`; exporter writes `contracts/openapi.json` deterministically (sorted keys). |
-| 0.13 | Local infra | `docker-compose.yml`, `.env.example`, `infra/docker/` | Postgres, Redis, MinIO with healthchecks and named volumes; env names only in `.env.example`. One multi-target Dockerfile (`api`, `worker`). |
+| 0.13 | Local infra | `docker-compose.yml`, `.env.example`, `infra/docker/` | Postgres, SeaweedFS (S3 API) with healthchecks and named volumes; env names only in `.env.example`. One multi-target Dockerfile (`api`, `worker`). |
 | 0.14 | Makefile | `Makefile` | Targets: `test lint typecheck openapi client up down migrate`. Each calls the `uv run ...` command (Section 9). |
 | 0.16 | Frontend skeleton | `frontend/` | Vite + React + TS strict; builds; no feature code yet. |
 | 0.15 | CI + pre-commit | `.github/workflows/ci-backend.yml`, `ci-frontend.yml`, `.pre-commit-config.yaml` | Backend: lint, types, tests, `alembic heads`, openapi-is-current check. Frontend: install, lint, build. |
@@ -337,7 +337,7 @@ Order of work (each row is one or more small tasks):
 | # | Module | File | What to write | Key tests (expected values computed independently) |
 |---|---|---|---|---|
 | 1.1 | platform | `platform/jobs/models.py` | `jobs` table: id, tenant_id, type, status (`queued/running/succeeded/failed/cancelled`), progress (0–100), error_summary, idempotency_key (unique with tenant+type), payload (JSON, no raw customer values), correlation_id, timestamps. | Unique idempotency key; status transitions. |
-| 1.2 | platform | `platform/jobs/queue.py`, `arq_queue.py`, `worker.py` | `JobQueue` Protocol (`enqueue`, `cancel`); ARQ implementation; worker settings; job wrapper that records status, catches errors, writes `failed` with summary, honours cancel flag. | Run a job twice → no duplicates; failure recorded; cancel between chunks. |
+| 1.2 | platform | `platform/jobs/queue.py`, `procrastinate_queue.py`, `worker.py` | `JobQueue` Protocol (`enqueue`, `cancel`); Procrastinate implementation on PostgreSQL (D25); worker settings; job wrapper that records status, catches errors, writes `failed` with summary, honours cancel flag. | Run a job twice → no duplicates; failure recorded; cancel between chunks. |
 | 1.3 | identity | `models.py`, `repo.py`, `service.py`, `router.py`, `facade.py` | `tenants`, `users`; auth per D3; `get_current_principal` dependency returning `Principal(tenant_id, user_id, roles)`; `/auth` routes. | Unauthenticated → 401 on every non-health route (parametrised over all routes). Two-tenant isolation test. |
 | 1.4 | audit | `models.py`, `service.py`, `facade.py` | Append-only `audit_events`: who, what, when, outcome, no raw values. `facade.record(...)`. | Row written for sensitive actions; no update/delete path. |
 | 1.5 | sources | `models.py` | `sources` (kind, name, status, encrypted credentials ref, options JSON), `uploads` (filename, size, sha256, storage_key, status). | Migration up/down/up on empty and populated DB. |
@@ -349,7 +349,7 @@ Order of work (each row is one or more small tasks):
 | 1.11 | sources | `ingestion/file_sniffer.py` | Detect encoding, delimiter, header row. Never assume UTF-8/comma. | Semicolon, tab, pipe delimiters; UTF-16; BOM; quoted newlines. |
 | 1.12 | sources | `ingestion/type_inference.py` | Per-column type guess incl. mixed date formats. | Mixed date formats, leading zeros kept as text, locale numbers. |
 | 1.13 | sources | `ingestion/sanitizers.py` | Size/extension/content-type checks; CSV-injection (`=`, `+`, `-`, `@`) sanitiser **for exports**. | Each injection prefix; oversize → `FILE_REJECTED` (413). |
-| 1.14 | sources | `ingestion/storage.py`, `loader.py` | Stream upload to MinIO (never whole file in memory); streaming load into DuckDB. | Generated large file streamed under a memory bound. |
+| 1.14 | sources | `ingestion/storage.py`, `loader.py` | Stream upload to SeaweedFS (S3 API; never whole file in memory); streaming load into DuckDB. | Generated large file streamed under a memory bound. |
 | 1.15 | sources | `service.py`, `router.py` | `POST /sources`, `POST /sources/{id}/test`, `POST /uploads` (chunked, idempotent by content hash), paginated `GET` lists. `tenant_id` from principal only. | Every documented error code raised by a test; pagination max limit. |
 | 1.16 | profiling | `domain/stats.py` | Counts, distinct, null rate, min/max, top values, distributions. Sampling deterministic by seed; sampled stats labelled **estimate** with sample size. | Hand-checkable tiny datasets; empty/all-null/single-row/constant/high-cardinality/unicode/huge numbers. Invariants: null rate in [0,1], distinct ≤ count, min ≤ max. |
 | 1.17 | profiling | `domain/keys.py`, `relationships.py` | Key candidates; relationship candidates by value overlap (inclusion dependency) as **suggestions with evidence**. | Known true FKs found; unrelated integer ID columns are not reported beyond the threshold set in the test. |
@@ -378,7 +378,7 @@ Read `AGENTS.md` §9, §22, §23 fully. **First deliver for approval:** screen b
 | 2.10 | all views | Loading skeleton → empty → error → success → large-data states. |
 | 2.11 | `e2e/` | Playwright: upload CSV → see profile results; axe check. |
 
-Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`). **Acceptance:** `make openapi && make client` regenerates cleanly; screenshots at 1440/1024/390 reviewed; keyboard-only and axe pass; `tsc` strict and ESLint clean.
+Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`). **Acceptance:** `make openapi && make client` regenerates cleanly with `@hey-api/openapi-ts@0.99.0` (D27); screenshots at 1440/1024/390 reviewed; keyboard-only and axe pass; `tsc` strict and `oxlint` clean (D28).
 
 ### Phase 3 — Meaning inference + review
 
@@ -405,7 +405,7 @@ Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`). **A
 
 ### Phase 4 — Tools, policy, MCP
 
-**New dependencies to request:** `sqlglot`, `openfga` SDK, MCP Python SDK. **All three are hallucination hotspots — verify versions and APIs.**
+**New dependencies to request:** `sqlglot`, MCP Python SDK. **Both are hallucination hotspots — verify versions and APIs.**
 
 | # | Area | File | What to write |
 |---|---|---|---|
@@ -413,8 +413,8 @@ Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`). **A
 | 4.2 | tools | `domain/sql_validator.py` | `sqlglot`: single statement, `SELECT` only, allowed tables/columns only, row/time limits enforced. Reject everything else with `UNSAFE_SQL_REJECTED`. |
 | 4.3 | tools | `domain/compiler.py`, `domain/templates/` | Build specs from an approved semantic map version. Generate eval cases: typical, empty, boundary, forbidden-user. |
 | 4.4 | tools | `models.py`, `service.py`, `router.py` | Tool versions; statuses `draft/approved/unsafe/retired`; approved versions immutable. |
-| 4.5 | tools | `domain/bundle.py` | Build the **signed, immutable contract bundle** (A5): semantic-map version + tools + policies + eval refs; write to MinIO; emit `ToolApproved`. Also generate `contracts/semantic-contract.schema.json`. |
-| 4.6 | policy | `infra/openfga/model.fga`, `adapter.py` | Authorization model (strict DSL — verify). `PolicyEngine` Protocol with an OpenFGA implementation; tenant-scoped check until then. |
+| 4.5 | tools | `domain/bundle.py` | Build the **signed, immutable contract bundle** (A5): semantic-map version + tools + policies + eval refs; sign with Ed25519 + `key_id` and expiring status manifest (D32); write to SeaweedFS (S3 API); emit `ToolApproved`. Also generate `contracts/semantic-contract.schema.json`. |
+| 4.6 | policy | `domain/rules.py`, `engine.py`, `permission_tester.py` | Compiled allow/mask/deny rules in the signed contract bundle with default deny (D30). `PolicyEngine` Protocol with the compiled-rules implementation; tenant-scoped check until then. |
 | 4.7 | policy | `domain/filters.py`, `masking.py` | Row and column filters; allow/mask/deny decisions. |
 | 4.8 | policy | `domain/tester.py` | Automated leak tests: prompt-injection-style inputs, cross-tenant requests, column smuggling. Output records the exact probe. |
 | 4.9 | mcp_runtime | `backend/mcp_runtime/{server.py,loader.py,executor.py}` | Load a bundle; register typed tools; executor validates inputs, binds parameters, applies policy, enforces limits and timeouts, uses a read-only source role, writes an audit record. **No free-form SQL path exists.** |
@@ -543,7 +543,7 @@ Idempotency key defined and tested (run twice → no duplicates); statuses `queu
 Only through the gateway; model names from config; structured output validated; temperature 0 for deterministic tasks; cache by fingerprint; versions recorded; cascade rules → classifier → LLM → human; customer text is untrusted data (never instructions); `unknown` is valid and preferred over guessing.
 
 ### 8.8 Testing
-`unit` (no network/Docker), `integration` (real Postgres/Redis/MinIO), `e2e`. Behaviour-named tests. Every bug fix starts with a failing test. LLM faked at the gateway boundary. Expected values computed independently. Never skip or weaken tests.
+`unit` (no network/Docker), `integration` (real Postgres/SeaweedFS), `e2e`. Behaviour-named tests. Every bug fix starts with a failing test. LLM faked at the gateway boundary. Expected values computed independently. Never skip or weaken tests.
 
 ---
 
@@ -640,7 +640,7 @@ Follow the operating loop: restate, plan (wait for approval if >5 files or schem
 No extra Markdown documents are created. The four root files own everything:
 - `AGENTS.md` — golden rules, glossary, phases, backend/frontend/ML/LangGraph rules, UI design direction, task protocol, appendices.
 - `WORKFLOW.md` — architecture (Sections 4, 6), per-file task tables (Section 5), cross-cutting standards (Section 8), verification commands (Section 9), templates (Section 10), status (Section 14).
-- `unearth-decisions.md` — decisions D1–D24, approved dependencies, data model (Section 5), demo/ML datasets (Section 6), taxonomy (Section 7), numbers/formulas (Section 8), LLM/tools/policy (Section 9), change log.
+- `unearth-decisions.md` — decisions D1–D34, approved dependencies, data model (Section 5), demo/ML datasets (Section 6), taxonomy (Section 7), numbers/formulas (Section 8), LLM/tools/policy (Section 9), change log.
 - `README.md` — setup, commands, demo path and (Phase 6) runbook.
 - `docs/results/` — script-generated metrics (not Markdown, never hand-typed).
 
@@ -679,29 +679,30 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 - 2026-12-24: Audited `WORKFLOW.md`, `unearth-decisions.md`, `README.md`, and `scripts/check_structure.py` against the human-updated `AGENTS.md` (four root documents, `unearth-decisions.md` → `WORKFLOW.md` → `AGENTS.md` priority) and corrected all documentation references.
 - 2026-12-24: Finalized frontend design decision (D15) and wrote `frontend/README.md` as the approved design/engineering spec; verified `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (both OFL-1.1) via `npm view`.
 - 2026-12-27: Documentation alignment complete on branch `docs/align-root-documents` — mapped historical decision numbers to `D<n>` IDs, added D16–D23 (D16–D20 accepted, D21–D23 proposed), recorded owner rulings as D24, replaced task 0.1 with a content check, reordered 0.16 before 0.15, applied the repo-root `.env` rule, and normalized root filename casing to `AGENTS.md` / `WORKFLOW.md`.
+- 2026-12-27: Final technology decisions recorded on branch `docs/tech-decisions` — D21/D22 accepted, D25–D34 accepted (Procrastinate/PostgreSQL, no Redis, SeaweedFS, `@hey-api/openapi-ts@0.99.0` + TS `~6.0.2`, oxlint, `@xyflow/react` + `@dagrejs/dagre`, compiled rules, runtime security, supply chain, root `frontend.md` authority); D6 superseded by D25; D13/D24 amended by D30/D28; D15 designation superseded by D34.
 
 ### In progress (claimed by)
 - (none)
 
 ### Next up (ordered)
-1. Human confirmation on D21–D23 before the first task that depends on each, and `unearth-decisions.md` §11 remaining inputs (Pagila/Chinook licences, LLM access); align `scripts/check_structure.py` with the accepted module-first layout (D1).
-2. Task 0.0 inspection, then tasks 0.1–0.17 (0.16 before 0.15, D24) — tooling config, settings, errors, logging/request context, DB base/session, app factory + health, Alembic, platform stubs, architecture test, unit tests, scripts, local infra, Makefile, frontend skeleton, CI, observability hook.
+1. Human confirmation on D23 before the first task that depends on it, and `unearth-decisions.md` §11 remaining inputs (Pagila/Chinook licences, LLM access); align `scripts/check_structure.py` with the accepted module-first layout (D1).
+2. Tasks 0.1–0.17 (0.16 before 0.15, D24) — tooling config, settings, errors, logging/request context, DB base/session, app factory + health, Alembic, platform stubs, architecture test, unit tests, scripts, local infra, Makefile, frontend skeleton, CI, observability hook.
 3. Phase 1 — Data in (backend only): `platform/jobs`, `identity`, `audit`, `sources`, `profiling`.
 
 ### Blockers / questions for the human
-- `unearth-decisions.md` D16–D20 are accepted; D21–D23 are proposed and need owner confirmation before the first task that depends on each.
+- `unearth-decisions.md` D1–D22, D24, and D25–D34 are accepted; D23 is proposed and needs owner confirmation before the first task that depends on it.
 - D1 (module-first `app/modules/`) conflicts with the existing layered layout and `scripts/check_structure.py`; confirm before restructuring.
 - `unearth-decisions.md` §11 remaining items: confirm Pagila/Chinook licences and LLM access (local Ollama vs hosted). Hand-labelling `demo/ground_truth.yaml` is the human's job in Phase 3.
 - Do not start Phase N+1 until Phase N is marked complete here.
 
 ### Known issues (found, not fixed)
-- Extra Markdown files still exist outside the four-document rule: `contracts/README.md` (generated-contract note), `backend/ml/README.md` (0 bytes), and `backend/ml/datasets/sources.md` (0 bytes; left unchanged in this task, dataset sources are documented in `unearth-decisions.md` §6). Deletion pending approval. `frontend/README.md` is the approved D15 exception.
+- Extra Markdown files still exist outside the four-document rule: `contracts/README.md` (generated-contract note), `backend/ml/README.md` (0 bytes), and `backend/ml/datasets/sources.md` (0 bytes; left unchanged in this task, dataset sources are documented in `unearth-decisions.md` §6). Deletion pending approval. Approved exceptions: `frontend/README.md` (D15, kept until deletion requested) and root `frontend.md` (D34, authoritative frontend spec).
 - `backend/pyproject.toml` targets `>=3.11` / `py311` while `backend/.python-version` is `3.12`, mypy targets `3.12`, and D5 requires `3.12`.
 - `.env.example` lacks `UNEARTH_MASTER_KEY` and JWT/refresh secrets required by D3; `backend/app/core/config.py` uses plain `str`, not `SecretStr`.
 - `Makefile` lacks `client`, `up`, `down`, `migrate`; `frontend/package.json` uses `oxlint` and has none of the Phase 2 design libraries; `frontend/src/index.css` is Vite template styling violating `AGENTS.md` §22.2–22.3.
 - `backend/alembic/versions/` is empty; old migrations exist only in `backend/alembic-placeholder-backup/versions/`.
-- `scripts/check_structure.py` expects stale paths (`frontend/src/app/App.tsx`, `infra/helm/archaeologist/Chart.yaml`).
+- `scripts/check_structure.py` expects stale paths (`frontend/src/app/App.tsx`, `infra/helm/archaeologist/Chart.yaml`) and the old layered `backend/app/*` layout + `arq_worker`, contradicting the accepted module-first layout (D1) and D25.
 - Verification commands (`python scripts/check_structure.py --phase 0`, `uv run pytest -q`, `uv run ruff check .`, `uv run mypy app`, `uv run alembic heads`, `npm run build`, `docker compose config -q`) were NOT RUN during this documentation pass.
 
 ### Decisions pending
-- D21–D23 acceptance and `unearth-decisions.md` §11 remaining human inputs; new decisions recorded as `D<n>` entries in `unearth-decisions.md`.
+- D23 acceptance and `unearth-decisions.md` §11 remaining human inputs; new decisions recorded as `D<n>` entries in `unearth-decisions.md`.

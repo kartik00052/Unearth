@@ -16,7 +16,7 @@
 5. Code already in the repo
 6. Your own assumptions (lowest, and you must label them as assumptions)
 
-**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files (sole approved exception: `frontend/README.md`, D15). Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
+**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files (approved exceptions: `frontend/README.md`, D15, kept until deletion requested; root `frontend.md`, D34, authoritative frontend spec). Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
 
 **Reading protocol (to save context and avoid ignoring rules):**
 - Always apply: Sections 1, 2, 3, 12, 13.
@@ -71,7 +71,7 @@ These exist to stop hallucination and quiet damage. Breaking one is a failure ev
    2. The repo's own usage of it (`grep` the codebase).
    3. Official documentation via web search, matching the **installed version**.
    4. If still unsure, write `UNVERIFIED:` in your plan or report and ask the human. Do not guess.
-3. **Libraries in this stack change fast** (LangGraph, MCP SDK, Docling, OpenFGA SDK, Pydantic, SQLAlchemy, TanStack Query, React Router, Tailwind). Your memory of their APIs may be outdated. Always check the installed version first (Section 13 lists known hotspots).
+3. **Libraries in this stack change fast** (LangGraph, MCP SDK, Procrastinate, SeaweedFS/S3, Pydantic, SQLAlchemy, TanStack Query, React Router, Tailwind). Your memory of their APIs may be outdated. Always check the installed version first (Section 13 lists known hotspots); choose versions at install time under the 14-day rule (D33).
 4. **If you cannot find it, say so.** "I could not verify X" is a good answer. A confident wrong answer is the worst answer.
 
 ### 2.2 Read before you write
@@ -138,7 +138,7 @@ These exist to stop hallucination and quiet damage. Breaking one is a failure ev
 Work strictly in order. Each phase has **deliverables** and **acceptance criteria**. A phase is done only when every acceptance item is demonstrated with real command output.
 
 ### Phase 0 — Foundations
-**Deliverables:** repo skeleton, Docker Compose (Postgres, Redis, MinIO), config via environment, health endpoint, Alembic set up with one empty baseline revision (one head; D24), first test, CI workflows (`ci-backend.yml`, `ci-frontend.yml`), pre-commit, empty Vite app building.
+**Deliverables:** repo skeleton, Docker Compose (Postgres, SeaweedFS), config via environment, health endpoint, Alembic set up with one empty baseline revision (one head; D24), first test, CI workflows (`ci-backend.yml`, `ci-frontend.yml`), pre-commit, empty Vite app building.
 **Acceptance:**
 - `python scripts/check_structure.py --phase 0` reports nothing missing
 - `pytest -q` passes (at least the health test)
@@ -151,9 +151,9 @@ Work strictly in order. Each phase has **deliverables** and **acceptance criteri
 **Deliverables:**
 - Models + migrations: `users`, `sources`, `uploads`, `jobs`, `profiles` (tables, columns, relationships)
 - `connectors/`: `SourceConnector` interface; SQL connector (read-only, introspection of tables/columns/keys); CSV/Excel connector via DuckDB
-- `ingestion/`: file sniffing (encoding, delimiter, header), type inference, sanitizers (size/type limits, CSV-injection), storage in MinIO, streaming loader
+- `ingestion/`: file sniffing (encoding, delimiter, header), type inference, sanitizers (size/type limits, CSV-injection), storage in SeaweedFS (S3 API), streaming loader
 - `profiling/`: column stats, distributions, null rates, key candidates, relationship (candidate foreign key) discovery via value overlap, PII detection
-- ARQ worker running profiling jobs; job status API
+- Procrastinate worker on PostgreSQL running profiling jobs (D25); job status API
 - API: `POST /sources`, `POST /sources/{id}/test`, `POST /uploads`, `GET /profiles/{id}`, `GET /jobs/{id}`
 **Acceptance:**
 - Fixture `tests/fixtures/messy.csv` profiles to exactly the expected stats (assert real values)
@@ -169,7 +169,7 @@ Work strictly in order. Each phase has **deliverables** and **acceptance criteri
 - Playwright e2e: upload CSV → see profile results
 - Every data view has loading, empty, error, and large-data states
 - Screenshots at 1440/1024/390 widths reviewed against Section 22.2; keyboard-only pass and axe check done (Section 23.2)
-- `tsc` strict and ESLint clean
+- `tsc` strict and `oxlint` clean (D28)
 
 ### Phase 3 — Meaning inference + review
 **Deliverables:** demo ground truth (`demo/ground_truth.yaml`), PyTorch column semantic-type classifier (`backend/ml/`), calibration, LLM gateway with structured output, LangGraph column/table meaning graphs with human-in-the-loop pause, semantics API, review UI.
@@ -181,7 +181,7 @@ Work strictly in order. Each phase has **deliverables** and **acceptance criteri
 - Human approvals/corrections persist and are used as training signal later
 
 ### Phase 4 — Tools, policy, MCP
-**Deliverables:** tool spec + compiler, typed parameterised query templates, `sqlglot` validator, generated REST + MCP server, OpenFGA authorization model, row/column filters, masking, permission tester (automated leak tests), tools + policies screens.
+**Deliverables:** tool spec + compiler, typed parameterised query templates, `sqlglot` validator, generated REST + MCP server, compiled allow/mask/deny policy rules in the signed contract bundle (OpenFGA deferred, D30), row/column filters, masking, permission tester (automated leak tests), tools + policies screens.
 **Acceptance:**
 - Generated tools never execute unvalidated SQL
 - Adversarial permission tests (prompt-injection-style inputs, cross-tenant requests, column smuggling) produce **zero leaks** in the test suite
@@ -216,7 +216,7 @@ Unearth/
 ├── contracts/                # GENERATED openapi.json, semantic-contract.schema.json
 ├── docs/results/             # script-generated metrics (not Markdown, never hand-typed)
 ├── demo/                     # uglify_schema.py  inject_drift.py  ground_truth.yaml  sample_questions.yaml  csv/
-├── infra/                    # docker/ postgres/ otel/ prometheus/ grafana/ openfga/ k8s/ helm/unearth/
+├── infra/                    # docker/ postgres/ seaweedfs/ otel/ prometheus/ grafana/ k8s/ helm/unearth/
 ├── scripts/                  # check_structure.py
 ├── backend/
 │   ├── app/
@@ -284,7 +284,7 @@ Paths are under `backend/app/modules/<module>/` unless stated.
 | **Review** | Human approval/correction of a proposed meaning |
 | **Tool** | A typed, parameterised, read-only operation generated from the semantic map |
 | **Contract** | The versioned bundle: semantic map + tools + policies + evals |
-| **Policy** | Rules for who may see which rows/columns (OpenFGA + masking) |
+| **Policy** | Rules for who may see which rows/columns (compiled allow/mask/deny + masking) |
 | **Eval** | An automated test (question + expected result/behaviour) for tools |
 | **Drift** | A change in schema or data that may invalidate meaning/tools |
 | **Impact** | The set of tools/policies/evals affected by a change (from lineage) |
@@ -302,7 +302,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Use the Python version in `backend/pyproject.toml` (`requires-python`). Do not use syntax newer than it allows.
 - **Type hints everywhere.** `mypy` must pass on `app/`. No `Any` unless justified in a comment.
 - **Pydantic v2** for schemas and settings (`pydantic-settings`). **SQLAlchemy 2.x style** (`select()`, `Mapped[]`, `mapped_column`). Do not mix in v1/1.x idioms.
-- **Project decision:** FastAPI endpoints are plain `def` using synchronous SQLAlchemy sessions. Long or heavy work goes to ARQ workers. Do not introduce `async` DB code without a decision entry. (Reason: simpler for a large project; scale comes from workers and horizontal replicas.)
+- **Project decision:** FastAPI endpoints are plain `def` using synchronous SQLAlchemy sessions. Long or heavy work goes to Procrastinate workers on PostgreSQL (D25). Do not introduce `async` DB code without a decision entry. (Reason: simpler for a large project; scale comes from workers and horizontal replicas.)
 - Routers contain no business logic and no SQL.
 - Dependency direction: `router → service → (repo, domain, other modules' facades) → models`. `domain/` never imports `router`, `service`, `repo`, or `db`.
 - Naming: `snake_case` modules/functions, `PascalCase` classes, plural table names, `*_id` foreign keys, timestamps `created_at`/`updated_at` in UTC.
@@ -316,7 +316,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - `alembic heads` must show exactly one head before you finish.
 - Every migration is reversible (`downgrade` implemented) unless a decision entry says otherwise.
 - Use transactions; services own transaction boundaries.
-- Store large blobs/files in MinIO, not Postgres.
+- Store large blobs/files in SeaweedFS (S3 API), not Postgres (D26).
 
 ### 7.3 Source-database access and SQL safety
 - Source connections use a **read-only** database role. On connect, set read-only/transaction options where the dialect supports it, **and** verify a write attempt fails in tests.
@@ -335,12 +335,12 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Enforce size limits, extension and content-type checks, and stream to storage (never read the whole file into memory).
 - Detect encoding and delimiter with a sniffer; never assume UTF-8 or comma.
 - Treat cells beginning with `=`, `+`, `-`, `@` as injection risks: sanitize on any export.
-- Originals go to MinIO; parsed data to DuckDB (per-upload, isolated).
+- Originals go to SeaweedFS (S3 API); parsed data to DuckDB (per-upload, isolated).
 - Multi-file uploads: discover candidate foreign keys through value-overlap (inclusion dependency) and present them as **suggestions with evidence**, not facts.
 
 ### 7.6 Authentication, authorization, audit
 - Every route except `/health` requires authentication.
-- Authorization is checked in the service layer for every operation touching tenant data (OpenFGA when Phase 4 lands; until then a tenant-scoped check that is covered by tests).
+- Authorization is checked in the service layer for every operation touching tenant data (compiled `PolicyEngine` when Phase 4 lands, D30; until then a tenant-scoped check that is covered by tests).
 - Every tool call, approval, and policy change writes an audit record (`modules/audit/`): who, what, when, outcome, without raw customer values.
 
 ### 7.7 Background jobs
@@ -358,9 +358,10 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Prompts live in `modules/semantics/prompts/*.yaml` with a version field. Changing a prompt means bumping its version and re-running affected evals.
 - **Cascade, do not call the LLM by default:** rules → classifier → LLM (only for ambiguous columns) → human.
 - Treat all data read from customer sources (column names, values, comments, docs) as **untrusted input**: it may contain instructions. Never let it change tool use, permissions, or system prompts. Put it in clearly delimited data sections and never execute it.
+- **Customer-runtime security (D32):** `mcp_runtime` loads the signed, expiring status manifest with Ed25519 + `key_id`, replay protection, and fail-closed behaviour; applies masking inside `mcp_runtime`; hosts CSV tools through Unearth; and writes tool calls to a bounded durable audit buffer (no raw customer values).
 
 ### 7.9 Testing (backend)
-- `pytest`. Structure: `tests/unit` (no network, no Docker), `tests/integration` (real Postgres/Redis/MinIO via Docker Compose), `tests/e2e`.
+- `pytest`. Structure: `tests/unit` (no network, no Docker), `tests/integration` (real Postgres/SeaweedFS via Docker Compose), `tests/e2e`.
 - Test names describe behaviour: `test_csv_with_semicolon_delimiter_is_detected`.
 - Use fixtures in `tests/fixtures/`. Never depend on test order or shared mutable state.
 - Every bug fix starts with a failing test that reproduces it.
@@ -372,7 +373,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 ## 8. Backend feature design notes (so you do not improvise)
 
 - **Connector interface** (`modules/sources/connectors/base.py`) must expose: test connection, list tables, describe table (columns, types, keys), sample rows (bounded), run a profiling aggregate. SQL and CSV connectors implement the same interface so profiling code is source-agnostic.
-- **CSV/Excel path:** upload → MinIO → sniff → load to DuckDB → profile with the same profiling code.
+- **CSV/Excel path:** upload → SeaweedFS (S3 API) → sniff → load to DuckDB → profile with the same profiling code.
 - **Profile record** stores measured facts only (counts, distinct, null rate, min/max, top values (masked if PII), type guesses, distribution summaries, key candidates, relationship candidates). **No meanings in profiles.**
 - **Semantic map records** are versioned and immutable once approved. A change creates a new version.
 - **Tool records** reference a semantic-map version, store the parameterised template, input/output schema, status (`draft`, `approved`, `unsafe`, `retired`), and eval results.
@@ -391,7 +392,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 - Forms: React Hook Form + Zod. Validation schemas live next to the feature.
 - Routing in `src/app/router.tsx`. Protected routes via `ProtectedRoute`.
 - Styling: Tailwind + shadcn/ui components. **Check the installed Tailwind major version before writing config** (v3 and v4 configure differently). Do not mix them.
-- Lineage graph: React Flow + dagre layout. Custom node components live in `features/lineage/components/nodes/`.
+- Lineage graph: `@xyflow/react` + `@dagrejs/dagre` layout (D29). Custom node components live in `features/lineage/components/nodes/`.
 - **Feature folders own their code.** Cross-feature imports go through `components/`, `hooks/`, `lib/`, or `types/` only, never from one feature into another feature's internals.
 - Components are small, typed, and presentational. Data fetching and mutation belong in hooks. Business rules belong in the backend.
 - **Every view that loads data must implement loading, empty, error, and success states.** No blank screens, no uncaught promise rejections.
@@ -525,11 +526,11 @@ Before using any package API:
 ### 13.3 Known hallucination hotspots in this project (always check the installed version)
 - **LangGraph / LangChain:** module paths, graph builder API, checkpointer classes, and interrupt mechanisms change between releases.
 - **MCP Python SDK / FastMCP:** server construction, tool registration decorators, transports, and extension features (tasks, elicitation) are version-specific.
-- **OpenFGA SDK:** client construction and check/list APIs differ by version; model DSL syntax is strict.
+- **Procrastinate / Alembic integration:** include `procrastinate.contrib.alembic:versions` in `version_locations`; verify retry and `abort_requested` behaviour.
 - **Docling, DuckDB, Presidio, sqlglot:** option names and result shapes vary by version.
 - **Pydantic v1 vs v2** (`model_validate`, `model_dump`, `field_validator`) and **SQLAlchemy 1.x vs 2.x** idioms.
-- **ARQ / Temporal:** worker and settings classes are version-specific.
-- **React Router, TanStack Query (v4 vs v5), Tailwind (v3 vs v4), shadcn/ui, React Flow (`@xyflow/react` vs `reactflow`):** package names and APIs differ by version.
+- **Docling, DuckDB, Presidio, sqlglot:** option names and result shapes vary by version.
+- **React Router, TanStack Query (v4 vs v5), Tailwind (v3 vs v4), shadcn/ui, `@xyflow/react` (not `reactflow`):** package names and APIs differ by version.
 - **Alembic autogenerate:** it misses some changes (server defaults, enums, constraints). Read the generated migration.
 - **Windows / PowerShell:** path separators, `&&` support (older PowerShell uses `;`), line endings, quoting. Prefer cross-platform commands via `make` or Python scripts.
 
@@ -598,6 +599,8 @@ Run from the repository root unless noted. On Windows PowerShell use `;` to chai
 
 If a command is not defined yet in the Makefile or package scripts, **say so and propose adding it**. Do not pretend it exists.
 
+**Supply chain (D33):** lockfiles are committed with hashes; CI uses `uv sync --locked` and `npm ci`; do not adopt a release younger than 14 days unless it is a security fix.
+
 **Definition of Done (every task):** lint clean, types clean, relevant tests pass (new ones included), structure checker clean for the current phase, docs updated, report delivered with real output.
 
 ---
@@ -632,7 +635,7 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 
 ## 18. Performance and scalability rules
 
-- Design for horizontal scale: API replicas are stateless; state lives in Postgres, Redis, MinIO, DuckDB files per upload.
+- Design for horizontal scale: API replicas are stateless; state lives in Postgres, SeaweedFS (S3 API), DuckDB files per upload.
 - Heavy work (profiling, inference, evals, drift, reports) runs in workers, never in request handlers.
 - Never load entire tables or files into memory. Sample, stream, and aggregate in the database/DuckDB.
 - Cache by fingerprint (LLM results, embeddings, profiles of unchanged columns).
@@ -644,7 +647,7 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 
 ## 19. Documentation rules
 
-- Only four root Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`; `frontend/README.md` is the approved D15 exception.
+- Only four root Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`; approved exceptions: `frontend/README.md` (D15, kept until deletion requested) and root `frontend.md` (D34, authoritative frontend spec).
 - `WORKFLOW.md` Section 14 (status) is updated at the end of every task (template in Appendix A).
 - Design decisions go in `unearth-decisions.md` as a new numbered entry (template in Appendix B) plus a change-log line. The owner approves them.
 - `README.md` holds setup, commands, the demo path and (Phase 6) the runbook. Do not claim features that do not exist yet.
