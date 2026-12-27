@@ -12,9 +12,13 @@ their correctness. See `WORKFLOW.md` Section 14 for the current phase and status
 - `frontend/` — React and TypeScript dashboard.
 - `backend/ml/` — model training and evaluation.
 - `backend/mcp_runtime/` — MCP tool runtime.
-- Root `.md` files — the four project documents: `AGENTS.md` (rules, UI design direction, task protocol), `WORKFLOW.md` (build order, architecture, status in Section 14), `unearth-decisions.md` (decisions, approved dependencies, data model in Section 5, demo datasets in Section 6), `README.md` (setup and commands; runbook and demo-script sections are added when built). Approved Markdown exceptions: `frontend/README.md` (D15, kept until deletion requested) and root `frontend.md` (D34, authoritative frontend spec).
+- Root `.md` files — the four project documents: `AGENTS.md` (rules, UI design direction, task protocol), `WORKFLOW.md` (build order, architecture, status in Section 14), `unearth-decisions.md` (decisions, approved dependencies, data model in Section 5, demo datasets in Section 6), `README.md` (setup and commands; runbook and demo-script sections are added when built). Approved Markdown exception: root `frontend.md` (D34, authoritative frontend spec).
 - `demo/` — demonstration datasets and scripts.
 - `docs/results/` — script-generated metrics (not Markdown, never hand-typed).
+
+## Generated contracts
+
+`contracts/openapi.json` — the OpenAPI schema exported from the FastAPI app. **Generated file — do not edit by hand.** Regenerate it with `make openapi` (or `cd backend && uv run python -m scripts.export_openapi`).
 
 ## Development status
 
@@ -31,7 +35,7 @@ equivalent commands directly:
 
 ```powershell
 # Backend (run from backend/)
-uv sync
+uv sync --locked
 uv run pytest -q
 uv run ruff check .
 uv run mypy app
@@ -40,7 +44,7 @@ uv run python -m scripts.export_openapi
 uv run uvicorn app.main:app --reload
 
 # Frontend (run from frontend/)
-npm install
+npm ci
 npm run build
 ```
 

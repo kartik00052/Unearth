@@ -1,14 +1,13 @@
 # frontend.md — Unearth Frontend Design & Implementation Specification
 
 > **Status:** authoritative frontend specification, created 2026-12-24 per explicit human instruction
-> ("Root frontend.md"). Recorded as D34: this supersedes `frontend/README.md` (D15) as the single
-> frontend design reference; the old file is kept until the owner asks to delete it. Nothing in this
-> document is implemented yet: this is research and design content only, not code, installs, or
-> configuration changes.
+> ("Root frontend.md"). Recorded as D34/D35: this is the single authoritative frontend design
+> reference; the earlier frontend spec file was deleted under D35 at the owner's request. Nothing
+> in this document is implemented yet: this is research and design content only, not code, installs,
+> or configuration changes.
 
 **Reading order:** `AGENTS.md` §9, §22, §23 (authoritative rules) → `WORKFLOW.md` §0–3, §7, Phase 2
-onward → `unearth-decisions.md` D1–D34 (D34 authoritative) → `frontend/README.md` (D15 baseline,
-kept until deletion requested) → this file.
+onward → `unearth-decisions.md` D1–D35 (D34/D35 authoritative) → this file.
 
 ---
 
@@ -36,7 +35,7 @@ kept until deletion requested) → this file.
   **meaning layer** (plain-language meaning, UI face) — connected by visible **evidence**
   (`AGENTS.md` §22.1). Approving a meaning is the signature moment (`AGENTS.md` §22.7).
 - **Design thesis:** Unearth is an evidence-driven review tool for experts, never a marketing site,
-  generic SaaS dashboard, or AI chat window (`frontend/README.md:9-15`).
+  generic SaaS dashboard, or AI chat window (`AGENTS.md` §22.1).
 - **Differentiation test:** if a screenshot could belong to any other SaaS app, it fails
   `AGENTS.md` §22.2. Design boldness is spent on Decode; every other screen stays disciplined,
   dense, and quiet.
@@ -100,7 +99,7 @@ documentation was fetched on 2026-12-24 (URLs and access dates in §32).
 
 ## 6. What to avoid (anti-slop checklist)
 
-Reject any screen containing items from `AGENTS.md` §22.2 (`frontend/README.md:189-200`):
+Reject any screen containing items from `AGENTS.md` §22.2:
 warm cream + serif + terracotta; near-black + acid-green/vermilion; broadsheet hairlines and zero
 radius; identical rounded SaaS cards with soft grey shadows; gradient washes; four identical stat
 cards; purple/indigo-to-blue gradients, glow, glassmorphism, gradient text; tracked-out ALL-CAPS
@@ -136,7 +135,7 @@ rainbow palettes; marketing copy ("Supercharge", "Unlock", "Seamless", "Welcome 
 ## 8. Color and design tokens
 
 Single source of truth: `frontend/src/index.css` as CSS variables; Tailwind theme extends from them
-(`AGENTS.md` §22.3, `WORKFLOW.md:382`, `frontend/README.md:23-66`). **No hard-coded hex values,
+(`AGENTS.md` §22.3, `WORKFLOW.md:382`). **No hard-coded hex values,
 font names, or magic spacing numbers in components.** Dark mode is achieved by overriding tokens
 only. Tokens below are the approved D15 palette; this document does not change them.
 
@@ -232,7 +231,7 @@ only. Tokens below are the approved D15 palette; this document does not change t
 Status marker applies to every item below: **no feature endpoint exists in
 `contracts/openapi.json:7-33`**; these are target designs, not operational screens.
 
-| # / Screen | Status | Direction (`AGENTS.md` §22.6, `frontend/README.md:120-135`) |
+| # / Screen | Status | Direction (`AGENTS.md` §22.6, §13 below) |
 |---|---|---|
 | 13.1 Home | `PLANNED` | **Attention queue**, not a stat-card dashboard: what needs a human now (low-confidence columns, paused tools, new change-detected events), each row with one primary action. Pipeline status sits in the context bar. Empty: "No sources yet. Connect a database or drop a CSV." |
 | 13.2 Add data (sources + upload) | `PLANNED` | One surface: drop zone that also offers "Connect a database". Detected CSV settings (encoding, delimiter, header) as **editable facts with a confidence note**, not a wizard. Chunked upload with real progress and cancel; connection form generated from the backend connector schema; secrets never echoed back ("set" status only). |
@@ -329,7 +328,7 @@ Reports:   [editorial live preview, <80ch measure]            [Export PDF] [Expo
   self-reported confidence (`AGENTS.md` §11).
 - Queue ordered by lowest confidence first. Keyboard: `J/K` move, `A` approve, `E` edit,
   `X` reject, `?` shortcuts.
-- Optimistic approval only where reversible, with rollback and audit record; focus returns to a
+- Optimistic approval only where reversible, with rollback and audit record (`AGENTS.md` §7.6); focus returns to a
   sensible place after each action (`AGENTS.md` §23.1 step 7).
 - **Signature moment:** on approval, the raw identifier resolves into its plain-language meaning
   via a short text transition (cross-fade + width settle, ~180ms). Everything else stays still
@@ -376,8 +375,7 @@ transitions (`AGENTS.md` §22.7, MDN reference §32).
 endpoints and load tests exist:
 
 - Monitor Core Web Vitals (LCP, INP, CLS) via real runs (`web.dev/articles/vitals`, §32).
-- Route-level code splitting for heavy screens (lineage graph, large tables) (`AGENTS.md` §23.6,
-  `frontend/README.md:106`).
+- Route-level code splitting for heavy screens (lineage graph, large tables) (`AGENTS.md` §23.6).
 - TanStack Query caching by typed key; cancel in-flight requests on search/filter change using
   `AbortSignal` in `queryFn`; debounce search inputs (`AGENTS.md` §23.3).
 - Virtualise tables over ~200 rows; sorting/filtering/pagination server-side (`AGENTS.md` §23.3).
@@ -415,7 +413,7 @@ endpoints and load tests exist:
 - shadcn/ui components are copied via CLI and **restyled immediately through §8 tokens**; no
   unthemed defaults (`AGENTS.md` §23.5). Command palette uses the Command component; dense
   tables use the Data Table component; dialogs use Dialog — all restyled.
-- Feature-specific UI stays inside its feature folder (`frontend/README.md:153-154`).
+- Feature-specific UI stays inside its feature folder (`AGENTS.md` §9).
 
 ## 23. Directory structure
 
@@ -483,7 +481,7 @@ No blank screens, no uncaught promise rejections (`AGENTS.md` §9).
   (`AGENTS.md` §9). Never echo secrets back after submission — show "set" status only
   (`AGENTS.md` §23.4).
 - Sensitive values masked by default in the UI, with an explicit, audited reveal if the role
-  allows it; truncation with expand and copy for large values (`AGENTS.md` §23.3).
+  allows it (`AGENTS.md` §7.6); truncation with expand and copy for large values (`AGENTS.md` §23.3).
 - PII detection flags columns during profiling; raw customer values never leave the backend
   unmasked toward an LLM (`AGENTS.md` §7.4).
 - Customer-derived text is untrusted input, never instructions (`AGENTS.md` §7.8).
@@ -502,7 +500,7 @@ No blank screens, no uncaught promise rejections (`AGENTS.md` §9).
 
 ## 28. Visual QA and screenshot checklist
 
-Per `AGENTS.md` §23.2 and `frontend/README.md:181-187`, for every screen before reporting done:
+Per `AGENTS.md` §23.2, for every screen before reporting done:
 1. Start the app against seeded data.
 2. Capture screenshots at **1440, 1024, and 390** widths in loading, empty, error, success, and
    large-data states.
@@ -556,8 +554,7 @@ approval → real/seeded data → states → keyboard pass → tests → visual 
 3. **Router package/API:** `react-router 8.5.5` not installed/approved as a specific version.
 4. **Dependency installation approval** for all Phase 2 packages before any install (`AGENTS.md` §2.3); versions chosen at install time under D33.
 5. **Evals screen:** dedicated screen or folded into Tools/Reports (§13.10).
-6. **Deletion of extra Markdown files:** `contracts/README.md`, `backend/ml/README.md`,
-   `backend/ml/datasets/sources.md`; `frontend/README.md` is kept until the owner asks to delete it (D34).
+6. **Deletion of extra Markdown files:** resolved by D35 (owner-directed deletion); root `frontend.md` is the sole frontend spec.
 7. **D1 layout conflict (still present):** `scripts/check_structure.py` PHASES 1–5 expect the old
    layered `backend/app/*` layout and `arq_worker`, contradicting the accepted module-first layout
    (D1) and D25; confirm before restructuring.
@@ -591,6 +588,6 @@ All fetched 2026-12-24 (npm registry metadata via `npm view` / `npm pack --dry-r
 - `https://reactflow.dev/learn` — React Flow 13 docs (Accessibility, Performance, Layouting).
 
 **Local source-of-truth files:** `AGENTS.md` §9, §19, §22, §23; `WORKFLOW.md` §0–3, §7, Phase 2–5, §14;
-`unearth-decisions.md` D1–D34, §4, §11; `README.md`; `frontend/README.md` (D15, kept until deletion requested);
+`unearth-decisions.md` D1–D35, §4, §11; `README.md`;
 `frontend/package.json`; `frontend/src/index.css`; `contracts/openapi.json`;
 `.github/workflows/ci-frontend.yml`; `Makefile`; `scripts/check_structure.py`.

@@ -27,6 +27,7 @@ frontend/dist/
 frontend/coverage/
 
 # IDE and OS
+.vs/
 .vscode/
 .idea/
 .DS_Store

@@ -16,7 +16,7 @@
 5. Code already in the repo
 6. Your own assumptions (lowest, and you must label them as assumptions)
 
-**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files (approved exceptions: `frontend/README.md`, D15, kept until deletion requested; root `frontend.md`, D34, authoritative frontend spec). Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
+**The project documents are four files in the repository root:** `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`. Do not create other Markdown files (approved exception: root `frontend.md`, D34, authoritative frontend spec). Status lives in `WORKFLOW.md` Section 14, decisions and data model in `unearth-decisions.md`, setup and commands in `README.md`.
 
 **Reading protocol (to save context and avoid ignoring rules):**
 - Always apply: Sections 1, 2, 3, 12, 13.
@@ -97,9 +97,9 @@ These exist to stop hallucination and quiet damage. Breaking one is a failure ev
 
 ### 2.5 Safety
 20. **No secrets in code, logs, tests, commits, or chat output.** Use environment variables. `.env.example` lists variable names only.
-21. **Customer data never leaves the system unmasked.** Only masked samples or statistics may reach any LLM. See Section 7.4.
-22. **All source-database access is read-only**, through a dedicated read-only role, and every SQL string is validated (Section 7.3).
-23. **Every endpoint that returns customer-derived data must enforce authentication and authorization** and write an audit record.
+21. **Customer data never leaves the system unmasked.** LLM input follows Section 7.4 (D35a).
+22. **All source-database access is read-only**, through a dedicated read-only role; all tool SQL is validated (Section 7.3, D35c).
+23. **Every endpoint that returns customer-derived data must enforce authentication and authorization** and write an audit record (Section 7.6, D35b).
 
 ### 2.6 Quality
 - **UI must be visually checked, not just compiled.** A passing build does not mean a good screen. Follow Section 23.2 or write `NOT RUN`.
@@ -321,13 +321,13 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 ### 7.3 Source-database access and SQL safety
 - Source connections use a **read-only** database role. On connect, set read-only/transaction options where the dialect supports it, **and** verify a write attempt fails in tests.
 - **Never build SQL with string formatting or f-strings from user, file, or LLM input.** Use bound parameters. Identifiers (table/column names) must come from the introspected catalog and be quoted via the dialect's identifier quoting, never from raw input.
-- Any SQL that is not a fixed template must pass through `modules/tools/domain/sql_validator.py` (`sqlglot`): single statement, `SELECT` only, allowed tables/columns only, row/time limits enforced.
+- **All tool SQL, fixed templates included (D35c), passes through `modules/tools/domain/sql_validator.py` (`sqlglot`) at compile time and again before execution:** single statement, `SELECT` only, allowed tables/columns only, row/time limits enforced. Profiling queries run as the read-only role with identifiers quoted via the dialect and values bound as parameters. `mcp_runtime` applies the same validation rules before execution using the allow-lists from the signed contract bundle (D22/D32), with **no `app.modules` import and no metadata DB access**.
 - Set statement timeouts and row limits on every source query.
 - Sample, do not scan: profiling uses sampling and aggregate queries; never load whole tables into memory.
 
 ### 7.4 Privacy and PII
 - Run PII detection (Presidio) during profiling and flag columns.
-- **Mask before anything leaves the backend process boundary toward an LLM.** Send masked samples or statistics only. Provide a "stats-only" mode that sends no values.
+- **Mask before anything leaves the backend process boundary toward an LLM (D35a).** Default is stats-only: column names, types and statistics, with **no sample values**. Masked samples are off by default, enabled per source, at most five masked values per non-PII column, and each opt-in is audited (metadata only, no values). The gateway accepts only `MaskedPayload`.
 - Raw customer values are never written to logs, traces, eval fixtures committed to Git, or prompts stored for analytics.
 - Demo and test data must be public or synthetic.
 
@@ -341,7 +341,7 @@ Do not introduce synonyms (for example "schema map", "rule", "check") for these 
 ### 7.6 Authentication, authorization, audit
 - Every route except `/health` requires authentication.
 - Authorization is checked in the service layer for every operation touching tenant data (compiled `PolicyEngine` when Phase 4 lands, D30; until then a tenant-scoped check that is covered by tests).
-- Every tool call, approval, and policy change writes an audit record (`modules/audit/`): who, what, when, outcome, without raw customer values.
+- **Audit scope (D35b):** `modules/audit/` records every request that returns customer-derived data, every tool call, every approval, and every policy change: who, what, when, outcome. Store **metadata only, never values**.
 
 ### 7.7 Background jobs
 - Jobs are **idempotent** and **resumable**: re-running a job must not duplicate data.
@@ -480,7 +480,7 @@ Run the verification commands for the area you touched (Section 15). Capture the
 - [ ] Tests assert real behaviour; none skipped, weakened, or deleted
 - [ ] No secrets, PII, or raw customer values in code, logs, fixtures, or prompts
 - [ ] SQL is parameterised/validated; source access is read-only
-- [ ] New endpoints have authn/authz, pagination, error shape, and audit
+- [ ] New endpoints have authn/authz, pagination, error shape, and audit (Section 7.6)
 - [ ] LLM calls go through the gateway with structured output and versions recorded
 - [ ] Generated files were regenerated, not hand-edited
 - [ ] Loading/empty/error states exist for new UI
@@ -621,13 +621,13 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 
 - [ ] AuthN on all non-health routes; AuthZ in the service layer; tenant isolation tested
 - [ ] Inputs validated by Pydantic; sizes bounded; pagination enforced
-- [ ] SQL parameterised; dynamic identifiers from the catalog only; `sqlglot` validation for non-template SQL
+- [ ] SQL parameterised; catalog identifiers quoted; tool SQL validated per Section 7.3 (D35c)
 - [ ] Source access read-only; timeouts and row limits set
-- [ ] PII flagged and masked before any LLM call; stats-only mode available
+- [ ] PII flagged and masked before any LLM call; LLM input per Section 7.4 (D35a)
 - [ ] File uploads: size/type limits, streaming, injection sanitization
 - [ ] No secrets or raw customer values in logs, traces, prompts, fixtures, or errors
 - [ ] Errors use the standard shape and never leak internals or stack traces to clients
-- [ ] Audit record written for sensitive actions
+- [ ] Audit record written per Section 7.6 (D35b)
 - [ ] Dependencies pinned and reviewed
 - [ ] Untrusted data (customer text) never treated as instructions
 
@@ -647,7 +647,7 @@ If a command is not defined yet in the Makefile or package scripts, **say so and
 
 ## 19. Documentation rules
 
-- Only four root Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`; approved exceptions: `frontend/README.md` (D15, kept until deletion requested) and root `frontend.md` (D34, authoritative frontend spec).
+- Only four root Markdown documents: `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md`; approved exception: root `frontend.md` (D34, authoritative frontend spec).
 - `WORKFLOW.md` Section 14 (status) is updated at the end of every task (template in Appendix A).
 - Design decisions go in `unearth-decisions.md` as a new numbered entry (template in Appendix B) plus a change-log line. The owner approves them.
 - `README.md` holds setup, commands, the demo path and (Phase 6) the runbook. Do not claim features that do not exist yet.
@@ -699,7 +699,7 @@ Use the recipe that matches your task. Do the steps **in order**. Each recipe en
 - [ ] Every documented error code is raised by a test
 - [ ] Pagination (`limit`, `cursor` or `page`) with a maximum limit
 - [ ] Idempotency: `POST` that creates uploads/jobs accepts an idempotency key or dedupes by content hash
-- [ ] Audit record written for sensitive actions
+- [ ] Audit record written per Section 7.6 (D35b)
 - [ ] Structured log line with request id, tenant id, and outcome, with no customer values
 
 ### 21.3 Add or change a table
@@ -741,7 +741,7 @@ Profiling output is the foundation of everything downstream. Wrong numbers here 
 
 ### 21.8 Add a generated tool template (compiler)
 1. Express the tool as a typed spec: name, description in business language, input schema, output schema, SQL template with named parameters, tables/columns touched, sensitivity flags.
-2. Validate with `sql_validator` (single `SELECT`, allowed objects only, limits applied).
+2. Validate with `sql_validator` at compile time and again before execution (Section 7.3, D35c).
 3. Generate the eval cases (at least: typical, empty result, boundary values, forbidden-user).
 4. Run against the demo database and assert exact expected rows.
 5. Version the tool; approved versions are immutable.
