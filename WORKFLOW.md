@@ -27,27 +27,9 @@ Do not create other Markdown files. Status lives in Section 14 of this file, dec
 
 ---
 
-## 1. Read first: state of the source documents
+## 1. Source document state
 
-### 1.1 Files that arrived empty
-These uploaded files had **zero bytes**: `0001-modular-monolith.md`, `0002-postgresql-as-metadata-store.md`, `overview.md`, `data-flow.md`, `security-model.md`, `api-conventions.md`.
-Only `AGENTS.md`, `README.md`, and `0005-sync-db-in-routes.md` have content.
-
-**Agent rule:** do not recreate these files or guess their content. Their decisions are recorded in `unearth-decisions.md` (D1, D2, D5, D8–D13), security and API rules in `AGENTS.md` §7–8, and setup/commands in `README.md`. No separate ADR or architecture Markdown files are created.
-
-### 1.2 Conflicts and gaps found (resolved by `unearth-decisions.md`; resolve any leftovers in Phase 0, task 0.0)
-
-| # | Finding | Resolved by |
-|---|---|---|
-| C1 | `AGENTS.md` §19 listed ADR `0001-backend-first` and `0002-duckdb-for-csv`; the uploaded ADRs were `0001-modular-monolith` and `0002-postgresql-as-metadata-store`. Numbers clashed. | D2: keep 0001/0002/0005; renumber others to `0006-backend-first`, `0007-duckdb-for-csv`; keep 0003, 0004. Recorded as decision entries in `unearth-decisions.md` (no ADR files). |
-| C2 | `README.md` runs everything with `uv run ...`; `AGENTS.md` §15 showed bare `pytest`, `ruff`, `mypy`. | `AGENTS.md` §15 updated to `uv run`; use `uv run` prefixes (Section 9). |
-| C3 | Old layered layout (`api/`, `services/`, `models/`) makes later extraction hard. | D1: adopt the module-first layout in Section 4.3; mapping to the old layout is in 4.5. |
-| C4 | `AGENTS.md` Phase 1 lists `users` and auth but no auth method or `tenants` table. | D3/D4: local email + password (argon2id, JWT + rotating refresh, API keys), `tenants` in Phase 1, `tenant_id` everywhere + Postgres RLS. |
-| C5 | Sync `def` routes (ADR 0005) are consistent with `AGENTS.md` §7.1. | No action. Note the thread-pool sizing rule in 4.9 (A9). |
-| C6 | `AGENTS.md` names ARQ for jobs. | D6: verify ARQ maintenance status and Python compatibility first, keep it behind `JobQueue`; `jobs` table is the source of truth. Mark `UNVERIFIED:` until checked. |
-
-### 1.3 Decisions the human must make before coding
-D1–D14 in `unearth-decisions.md` are the recommended defaults, binding once that file is committed. Remaining human inputs are listed in `unearth-decisions.md` §11.
+All decisions, the data model (Section 5 of `unearth-decisions.md`), and dataset documentation (Section 6 of `unearth-decisions.md`) live in `unearth-decisions.md`; security and API rules live in `AGENTS.md` §7–8 and Section 8 of this file; setup and commands live in `README.md`. The historical conflicts C1–C6 were resolved by D1–D6 and the `uv run` convention (Section 9). No separate decision or architecture Markdown files are created (`frontend/README.md` is the approved D15 exception).
 
 ---
 
@@ -129,7 +111,7 @@ The `api`, `worker` image targets are built from the same code with different co
 
 **Platform (shared, no business rules):** `core/` (config, errors, logging, request context, secrets, ids, clock), `db/` (base, session), `platform/events/` (event bus, outbox), `platform/jobs/` (job table, `JobQueue` interface, worker), `platform/observability/`.
 
-### 4.3 Target layout (proposed by ADR 0001; needs human approval)
+### 4.3 Target layout (D1, accepted)
 
 ```
 backend/app/
@@ -240,22 +222,22 @@ Examples: `SourceProfiled`, `SemanticMapApproved`, `ToolApproved`, `DriftDetecte
 - Every table has `id` (UUID), `tenant_id`, `created_at`, `updated_at` (UTC).
 - Blobs/files live in MinIO, never in Postgres.
 
-### 4.9 Architecture improvements (each is a proposal; becomes real only through its ADR)
+### 4.9 Architecture improvements (each is a proposal; becomes real only through a `D<n>` entry in `unearth-decisions.md`)
 
-| ID | Improvement | Why | ADR |
+| ID | Improvement | Why | Decision |
 |---|---|---|---|
-| A1 | Module-first layout with public facades and an architecture test | Makes microservice extraction mechanical; prevents the monolith from becoming spaghetti | 0001 |
-| A2 | Schema-per-module and no cross-module FKs | Data can move with the module | 0002 (extends metadata-store ADR) |
-| A3 | Transactional outbox + in-process event bus | Reliable module reactions now; swap transport for a broker later without changing modules | 0009 |
-| A4 | Tenant isolation in depth: `tenant_id` on every table, repo methods require `tenant_id`, and PostgreSQL row-level security as a backstop | One missed filter must not leak another customer's data. Test with two tenants. | 0010 |
-| A5 | Signed, immutable **contract bundle** (JSON in MinIO) per approved contract version; `mcp_runtime` loads the bundle and never reads the metadata database | Runtime can be deployed in the customer's network with only read-only source access and the bundle | 0011 |
-| A6 | `MaskedPayload` type: the LLM gateway **accepts only** `MaskedPayload`, produced only by `policy.masking` | Makes "no raw data to an LLM" a type error, not a convention | 0012 |
-| A7 | Source credentials encrypted at rest through `core/secrets.py` (envelope encryption; key from environment/KMS); UI only sees "set" status | Customer DB credentials are the highest-value data we hold | 0008-b |
-| A8 | `JobQueue` interface in front of ARQ; `jobs` table is the source of truth, queue is transport | Swap queue (or add Temporal later) without touching modules | 0013 |
-| A9 | Thread-pool and DB-pool sizing rule for sync routes: FastAPI runs `def` routes in a worker thread pool; set DB `pool_size + max_overflow` to at least the allowed concurrent route threads, and test under load | Prevents "pool exhausted" under concurrency with ADR 0005 | note in 0005 |
-| A10 | Feature flags and a per-module `*_client` switch (`inproc` / `http`) | Safe, reversible extraction | 0014 |
-| A11 | Contract tests for every facade (the same test suite runs against the in-process implementation and, later, the HTTP client) | Proves a service split did not change behaviour | with A1 |
-| A12 | `JOB`/event/request correlation id propagated everywhere; OpenTelemetry from Phase 0 (no-op exporter) | Distributed tracing works the day we split | Phase 0 |
+| A1 | Module-first layout with public facades and an architecture test | Makes microservice extraction mechanical; prevents the monolith from becoming spaghetti | D1 |
+| A2 | Schema-per-module and no cross-module FKs | Data can move with the module | D1, D16 |
+| A3 | Transactional outbox + in-process event bus | Reliable module reactions now; swap transport for a broker later without changing modules | D21 |
+| A4 | Tenant isolation in depth: `tenant_id` on every table, repo methods require `tenant_id`, and PostgreSQL row-level security as a backstop | One missed filter must not leak another customer's data. Test with two tenants. | D4 |
+| A5 | Signed, immutable **contract bundle** (JSON in MinIO) per approved contract version; `mcp_runtime` loads the bundle and never reads the metadata database | Runtime can be deployed in the customer's network with only read-only source access and the bundle | D22 |
+| A6 | `MaskedPayload` type: the LLM gateway **accepts only** `MaskedPayload`, produced only by `policy.masking` | Makes "no raw data to an LLM" a type error, not a convention | D12 |
+| A7 | Source credentials encrypted at rest through `core/secrets.py` (envelope encryption; key from environment/KMS); UI only sees "set" status | Customer DB credentials are the highest-value data we hold | D3 |
+| A8 | `JobQueue` interface in front of ARQ; `jobs` table is the source of truth, queue is transport | Swap queue (or add Temporal later) without touching modules | D6 |
+| A9 | Thread-pool and DB-pool sizing rule for sync routes: FastAPI runs `def` routes in a worker thread pool; set DB `pool_size + max_overflow` to at least the allowed concurrent route threads, and test under load | Prevents "pool exhausted" under concurrency with sync routes | D18 |
+| A10 | Feature flags and a per-module `*_client` switch (`inproc` / `http`) | Safe, reversible extraction | D23 |
+| A11 | Contract tests for every facade (the same test suite runs against the in-process implementation and, later, the HTTP client) | Proves a service split did not change behaviour | D1 |
+| A12 | `JOB`/event/request correlation id propagated everywhere; OpenTelemetry from Phase 0 (no-op exporter) | Distributed tracing works the day we split | D24 |
 
 Do not add anything beyond this list without a new entry in `unearth-decisions.md`. Prefer boring and explicit (`AGENTS.md` §13.6).
 
@@ -268,40 +250,45 @@ For each new file, also add its test file under `backend/tests/{unit,integration
 
 ### Phase 0 — Foundations
 
-**Dependencies to request approval for:** `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `psycopg`, `alembic`, `redis`, `arq` (after C6 check), `pytest`, `httpx`, `ruff`, `mypy`. Everything else waits for its phase.
+**Approved for Phase 0 (D7, D24):** `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary]`, `alembic`, `redis`, the queue library from D6, `pytest`, `httpx`, `testcontainers`, `ruff`, `mypy`, `pre-commit`, `PyJWT`, `argon2-cffi`, `opentelemetry-api`, `opentelemetry-sdk`, plus the standard Vite React-TS packages and ESLint in `frontend/`. Everything else waits for its phase.
 
 | # | Task | File(s) | What to write |
 |---|---|---|---|
-| 0.0 | Resolve conflicts (1.2) | Section 14, `unearth-decisions.md` | Record the human's decisions for C1–C6 in `unearth-decisions.md` and status in Section 14. |
-| 0.1 | Consolidate decisions | `unearth-decisions.md` | Apply the approved D1–D14 decisions; do not create separate ADR or architecture Markdown files. |
+| 0.0 | Inspect repo state (D14) | Section 14, `unearth-decisions.md` | List what exists (`Makefile`, `docker-compose.yml`, `.env.example`, `scripts/`, `frontend/`, decision entries in `unearth-decisions.md`), compare with Phase 0 (Section 5), and report gaps; record status in Section 14. |
+| 0.1 | Verify documentation content | `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `README.md` | Check that required content exists in the four files: status (`WORKFLOW.md` §14; template `AGENTS.md` Appendix A), decisions (`unearth-decisions.md` D1–D24), data model (`unearth-decisions.md` §5), security (`AGENTS.md` §7, `unearth-decisions.md` §3 and §9), architecture (`WORKFLOW.md` §4), API conventions (`AGENTS.md` §7, `WORKFLOW.md` §8), dataset sources (`unearth-decisions.md` §6), generated metrics (`docs/results/`), and setup/commands (`README.md`). List anything missing; do not invent it. Runbook and demo-script sections are added to `README.md` when built (Phase 6). |
 | 0.2 | Tooling config | `backend/pyproject.toml` | `requires-python`, dependencies, `[tool.ruff]`, `[tool.mypy] strict = true`, `[tool.pytest.ini_options]`. Pin via `uv.lock`. |
 | 0.3 | Settings | `core/config.py` (path: `backend/app/core/config.py`) | See snippet below. Names must match `.env.example`. |
 | 0.4 | Errors | `backend/app/core/errors.py` | `AppError` base + subclasses from taxonomy (Section 8.4) and one handler producing `{"error": {"code","message","details"}}`. |
 | 0.5 | Logging + request context | `core/logging.py`, `core/request_context.py` | JSON logs via stdlib `logging`; middleware sets a correlation id (from header or generated) in a `ContextVar`; every log line includes it. Never log secrets/values. |
 | 0.6 | DB base + session | `db/base.py`, `db/session.py`, `core/deps.py` | See snippet below. |
 | 0.7 | App factory + health | `main.py`, `modules/health/router.py` | `create_app()`; `GET /api/v1/health` (the only unauthenticated route); register error handlers + middleware. |
-| 0.8 | Alembic | `backend/alembic.ini`, `backend/alembic/env.py` | Import `Base.metadata` (all modules' models via one `app/db/registry.py` import list); one head. |
+| 0.8 | Alembic | `backend/alembic.ini`, `backend/alembic/env.py` | Import `Base.metadata` (all modules' models via one `app/db/registry.py` import list); create one empty baseline revision so `alembic heads` shows one head (D24). |
 | 0.9 | Platform stubs | `platform/events/bus.py`, `outbox.py`, `platform/jobs/queue.py` | Interfaces and `# STATUS: not implemented (Phase N)` stubs raising `NotImplementedError`. |
 | 0.10 | Architecture test | `tests/unit/test_import_boundaries.py` | Section 4.6. |
 | 0.11 | Tests | `tests/unit/test_health.py`, `tests/unit/test_errors.py` | Health returns 200 and payload; an `AppError` maps to the standard shape. |
 | 0.12 | Scripts | `scripts/check_structure.py`, `backend/scripts/export_openapi.py` | Checker lists missing planned paths per `--phase N`; exporter writes `contracts/openapi.json` deterministically (sorted keys). |
 | 0.13 | Local infra | `docker-compose.yml`, `.env.example`, `infra/docker/` | Postgres, Redis, MinIO with healthchecks and named volumes; env names only in `.env.example`. One multi-target Dockerfile (`api`, `worker`). |
 | 0.14 | Makefile | `Makefile` | Targets: `test lint typecheck openapi client up down migrate`. Each calls the `uv run ...` command (Section 9). |
-| 0.15 | CI + pre-commit | `.github/workflows/ci-backend.yml`, `ci-frontend.yml`, `.pre-commit-config.yaml` | Backend: lint, types, tests, `alembic heads`, openapi-is-current check. Frontend: install, lint, build. |
 | 0.16 | Frontend skeleton | `frontend/` | Vite + React + TS strict; builds; no feature code yet. |
+| 0.15 | CI + pre-commit | `.github/workflows/ci-backend.yml`, `ci-frontend.yml`, `.pre-commit-config.yaml` | Backend: lint, types, tests, `alembic heads`, openapi-is-current check. Frontend: install, lint, build. |
 | 0.17 | Observability hook | `platform/observability/tracing.py` | OpenTelemetry setup with no-op exporter by default (A12). Verify package API first. |
+
+Task 0.16 runs before 0.15 (D24).
 
 **Snippets (verify against installed versions before use)**
 
 ```python
 # backend/app/core/config.py
 from functools import lru_cache
+from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=str(REPO_ROOT / ".env"), extra="ignore")
 
     env: str = "local"
     database_url: SecretStr
@@ -343,7 +330,7 @@ Transaction rule: **the service calls `session.commit()` once at the end of a us
 
 ### Phase 1 — Data in (backend only)
 
-**New dependencies to request:** `duckdb`, `minio` (or S3 client — check), `python-multipart`, a password hasher (per ADR 0008), `cryptography` (A7), `presidio-analyzer` (+ its NLP model, check size/licence), `chardet` or `charset-normalizer` (compare; choose one).
+**New dependencies to request:** `duckdb`, `minio` (or S3 client — check), `python-multipart`, a password hasher (per D3), `cryptography` (A7), `presidio-analyzer` (+ its NLP model, check size/licence), `chardet` or `charset-normalizer` (compare; choose one).
 
 Order of work (each row is one or more small tasks):
 
@@ -351,7 +338,7 @@ Order of work (each row is one or more small tasks):
 |---|---|---|---|---|
 | 1.1 | platform | `platform/jobs/models.py` | `jobs` table: id, tenant_id, type, status (`queued/running/succeeded/failed/cancelled`), progress (0–100), error_summary, idempotency_key (unique with tenant+type), payload (JSON, no raw customer values), correlation_id, timestamps. | Unique idempotency key; status transitions. |
 | 1.2 | platform | `platform/jobs/queue.py`, `arq_queue.py`, `worker.py` | `JobQueue` Protocol (`enqueue`, `cancel`); ARQ implementation; worker settings; job wrapper that records status, catches errors, writes `failed` with summary, honours cancel flag. | Run a job twice → no duplicates; failure recorded; cancel between chunks. |
-| 1.3 | identity | `models.py`, `repo.py`, `service.py`, `router.py`, `facade.py` | `tenants`, `users`; auth per ADR 0008; `get_current_principal` dependency returning `Principal(tenant_id, user_id, roles)`; `/auth` routes. | Unauthenticated → 401 on every non-health route (parametrised over all routes). Two-tenant isolation test. |
+| 1.3 | identity | `models.py`, `repo.py`, `service.py`, `router.py`, `facade.py` | `tenants`, `users`; auth per D3; `get_current_principal` dependency returning `Principal(tenant_id, user_id, roles)`; `/auth` routes. | Unauthenticated → 401 on every non-health route (parametrised over all routes). Two-tenant isolation test. |
 | 1.4 | audit | `models.py`, `service.py`, `facade.py` | Append-only `audit_events`: who, what, when, outcome, no raw values. `facade.record(...)`. | Row written for sensitive actions; no update/delete path. |
 | 1.5 | sources | `models.py` | `sources` (kind, name, status, encrypted credentials ref, options JSON), `uploads` (filename, size, sha256, storage_key, status). | Migration up/down/up on empty and populated DB. |
 | 1.6 | platform/core | `core/secrets.py` | Encrypt/decrypt credentials (A7). Key from env. Never log plaintext. | Round-trip; wrong key fails; plaintext never appears in `repr`. |
@@ -495,13 +482,13 @@ Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`). **A
 **Steps (strangler pattern)**
 1. **Freeze the facade.** Version its DTOs. Add any missing contract tests.
 2. **Add the service shell:** `services/<module>/` with its own `main.py`, Dockerfile, health endpoint, config, and a copy of the module's package (the monolith keeps its copy during migration).
-3. **Add an HTTP/gRPC server over the facade** (verify framework choice by ADR; HTTP + Pydantic reuses existing DTOs).
+3. **Add an HTTP/gRPC server over the facade** (verify framework choice by a `D<n>` decision entry; HTTP + Pydantic reuses existing DTOs).
 4. **Add the client** `<Module>HttpClient` implementing the same `Facade` Protocol. Add timeout, bounded retry (idempotent calls only), circuit breaker, and correlation-id propagation.
 5. **Run contract tests against both** implementations (`inproc` and `http`). They must pass identically.
 6. **Service-to-service auth:** signed short-lived service tokens; tenant id passed explicitly; verified on receipt. Never trust a caller-supplied tenant without a signed principal.
 7. **Move data:** logical replication or `pg_dump -n <schema>` to the service's database; dual-read verification; then switch writes. Reconcile counts and checksums.
 8. **Switch traffic with the flag** (`inproc` → `http`) per environment; watch error rate and latency; keep the rollback path for one release.
-9. **Swap event transport** for the module (outbox dispatcher publishes to a broker chosen by ADR) while consumers stay idempotent.
+9. **Swap event transport** for the module (outbox dispatcher publishes to a broker chosen by a `D<n>` decision entry) while consumers stay idempotent.
 10. **Delete the monolith copy** after one stable release. Update Section 4, Section 14, and `unearth-decisions.md`.
 
 **Hard rules**
@@ -509,7 +496,7 @@ Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`). **A
 - Never add a synchronous call chain longer than two hops.
 - Every cross-service call has a timeout and a defined failure behaviour (degrade, queue, or error code).
 - Do not split two modules in the same release.
-- Sagas/compensation are not allowed without an ADR; prefer eventual consistency through events.
+- Sagas/compensation are not allowed without a `D<n>` decision entry; prefer eventual consistency through events.
 
 ---
 
@@ -529,7 +516,7 @@ Schemas + errors (approval) → migration + model → repo → service → route
 ### 8.3 Cross-stack slice
 Slice brief with a 3–5 step demo path → approved contract → backend merged with tests → regenerate `contracts/openapi.json` (no breaking change without updating all consumers) → `make client` → frontend → e2e demo-path test → docs + report.
 
-### 8.4 Error taxonomy (extend only via ADR)
+### 8.4 Error taxonomy (extend only via a decision entry)
 
 | Code | HTTP | When |
 |---|---|---|
@@ -653,12 +640,12 @@ Follow the operating loop: restate, plan (wait for approval if >5 files or schem
 No extra Markdown documents are created. The four root files own everything:
 - `AGENTS.md` — golden rules, glossary, phases, backend/frontend/ML/LangGraph rules, UI design direction, task protocol, appendices.
 - `WORKFLOW.md` — architecture (Sections 4, 6), per-file task tables (Section 5), cross-cutting standards (Section 8), verification commands (Section 9), templates (Section 10), status (Section 14).
-- `unearth-decisions.md` — decisions D1–D14, approved dependencies, data model (Section 5), demo/ML datasets (Section 6), taxonomy (Section 7), numbers/formulas (Section 8), LLM/tools/policy (Section 9), change log.
+- `unearth-decisions.md` — decisions D1–D24, approved dependencies, data model (Section 5), demo/ML datasets (Section 6), taxonomy (Section 7), numbers/formulas (Section 8), LLM/tools/policy (Section 9), change log.
 - `README.md` — setup, commands, demo path and (Phase 6) runbook.
 - `docs/results/` — script-generated metrics (not Markdown, never hand-typed).
 
 ## 12. Decision entries
-All design decisions and ADR intents are numbered entries `D<n>` in `unearth-decisions.md` with a change-log line; no separate ADR files are written. D2 records the historical ADR renumbering (0001–0014). New decisions follow the template in `AGENTS.md` Appendix B.
+All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with a change-log line; no separate decision files are written. D2 maps the original 14 topic titles to `D<n>` IDs. New decisions follow the template in `AGENTS.md` Appendix B.
 
 ---
 
@@ -684,44 +671,37 @@ All design decisions and ADR intents are numbered entries `D<n>` in `unearth-dec
 ## 14. Project status
 
 **Current phase:** 0
-**Last updated:** 2026-12-24 by opencode
+**Last updated:** 2026-12-27 by opencode
 
 ### Done
-- 2026-12-24: Task 0.0 inspection — read all `.md` files and key repo files; compared repo state against Phase 0; catalogued gaps.
-- 2026-12-24: Removed the `docs/` directory and consolidated status here (Section 14), decisions/data model in `unearth-decisions.md`, setup/commands in `README.md`, and script metrics in `docs/results/`.
-- 2026-12-24: Audited `workflow.md`, `unearth-decisions.md`, `README.md`, and `scripts/check_structure.py` against the human-updated `Agents.md` (four root documents, `unearth-decisions.md` → `WORKFLOW.md` → `Agents.md` priority) and corrected all documentation references.
+- 2026-12-24: Task 0.0 inspection — read all root Markdown files and key repo files (`main.py`, `core/config.py`, `pyproject.toml`, `.env.example`, `Makefile`, `scripts/check_structure.py`, `frontend/package.json`, `frontend/src/index.css`, `api/v1/health.py`, `.python-version`); confirmed clean tree on `main` at `4b9d8cf` before edits; compared repo state against Phase 0 and catalogued gaps.
+- 2026-12-24: Removed the interim documentation directory and root status file per human instruction; consolidated status here (Section 14), decisions/data model in `unearth-decisions.md`, setup/commands in `README.md`, and script metrics in `docs/results/`.
+- 2026-12-24: Audited `WORKFLOW.md`, `unearth-decisions.md`, `README.md`, and `scripts/check_structure.py` against the human-updated `AGENTS.md` (four root documents, `unearth-decisions.md` → `WORKFLOW.md` → `AGENTS.md` priority) and corrected all documentation references.
 - 2026-12-24: Finalized frontend design decision (D15) and wrote `frontend/README.md` as the approved design/engineering spec; verified `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (both OFL-1.1) via `npm view`.
+- 2026-12-27: Documentation alignment complete on branch `docs/align-root-documents` — mapped historical decision numbers to `D<n>` IDs, added D16–D23 (D16–D20 accepted, D21–D23 proposed), recorded owner rulings as D24, replaced task 0.1 with a content check, reordered 0.16 before 0.15, applied the repo-root `.env` rule, and normalized root filename casing to `AGENTS.md` / `WORKFLOW.md`.
 
 ### In progress (claimed by)
-- [ ] Task 0.0 — record C1–C6 / D1–D15 acceptance — opencode (branch `main`; create a feature branch before code changes)
+- (none)
 
 ### Next up (ordered)
-1. Human confirmation on D1–D15 and `unearth-decisions.md` §11 remaining inputs (Pagila/Chinook licences, LLM access); align `scripts/check_structure.py` with the approved module-first layout (D1).
-2. Tasks 0.2–0.17 — tooling config, settings, errors, logging/request context, DB base/session, app factory + health, Alembic, platform stubs, architecture test, unit tests, scripts, local infra, Makefile, CI, frontend skeleton, observability hook.
+1. Human confirmation on D21–D23 before the first task that depends on each, and `unearth-decisions.md` §11 remaining inputs (Pagila/Chinook licences, LLM access); align `scripts/check_structure.py` with the accepted module-first layout (D1).
+2. Task 0.0 inspection, then tasks 0.1–0.17 (0.16 before 0.15, D24) — tooling config, settings, errors, logging/request context, DB base/session, app factory + health, Alembic, platform stubs, architecture test, unit tests, scripts, local infra, Makefile, frontend skeleton, CI, observability hook.
 3. Phase 1 — Data in (backend only): `platform/jobs`, `identity`, `audit`, `sources`, `profiling`.
 
 ### Blockers / questions for the human
-- `unearth-decisions.md` becomes binding when committed; D1–D15 are currently uncommitted at root.
+- `unearth-decisions.md` D16–D20 are accepted; D21–D23 are proposed and need owner confirmation before the first task that depends on each.
 - D1 (module-first `app/modules/`) conflicts with the existing layered layout and `scripts/check_structure.py`; confirm before restructuring.
 - `unearth-decisions.md` §11 remaining items: confirm Pagila/Chinook licences and LLM access (local Ollama vs hosted). Hand-labelling `demo/ground_truth.yaml` is the human's job in Phase 3.
 - Do not start Phase N+1 until Phase N is marked complete here.
 
 ### Known issues (found, not fixed)
-- On-disk filenames `Agents.md` / `workflow.md` use different casing from the `AGENTS.md` / `WORKFLOW.md` references (case-sensitive CI risk); rename pending approval.
-- Three extra Markdown files still exist outside the four-document rule: `contracts/README.md` (generated-contract note), `backend/ml/README.md` (0 bytes), `backend/ml/datasets/sources.md` (0 bytes, superseded by `unearth-decisions.md` §6). Deletion pending approval. `frontend/README.md` is now the approved D15 exception.
+- Extra Markdown files still exist outside the four-document rule: `contracts/README.md` (generated-contract note), `backend/ml/README.md` (0 bytes), and `backend/ml/datasets/sources.md` (0 bytes; left unchanged in this task, dataset sources are documented in `unearth-decisions.md` §6). Deletion pending approval. `frontend/README.md` is the approved D15 exception.
 - `backend/pyproject.toml` targets `>=3.11` / `py311` while `backend/.python-version` is `3.12`, mypy targets `3.12`, and D5 requires `3.12`.
 - `.env.example` lacks `UNEARTH_MASTER_KEY` and JWT/refresh secrets required by D3; `backend/app/core/config.py` uses plain `str`, not `SecretStr`.
-- `Makefile` lacks `client`, `up`, `down`, `migrate`; `frontend/package.json` uses `oxlint` and has none of the Phase 2 design libraries; `frontend/src/index.css` is Vite template styling violating `Agents.md` §22.2–22.3.
+- `Makefile` lacks `client`, `up`, `down`, `migrate`; `frontend/package.json` uses `oxlint` and has none of the Phase 2 design libraries; `frontend/src/index.css` is Vite template styling violating `AGENTS.md` §22.2–22.3.
 - `backend/alembic/versions/` is empty; old migrations exist only in `backend/alembic-placeholder-backup/versions/`.
 - `scripts/check_structure.py` expects stale paths (`frontend/src/app/App.tsx`, `infra/helm/archaeologist/Chart.yaml`).
 - Verification commands (`python scripts/check_structure.py --phase 0`, `uv run pytest -q`, `uv run ruff check .`, `uv run mypy app`, `uv run alembic heads`, `npm run build`, `docker compose config -q`) were NOT RUN during this documentation pass.
 
 ### Decisions pending
-- D1–D15 acceptance and `unearth-decisions.md` §11 remaining human inputs; new decisions recorded as `D<n>` entries in `unearth-decisions.md`.
-
-### Daily work log
-#### 2026-12-24
-- Read `Agents.md`, `workflow.md`, `unearth-decisions.md`, `README.md`, `contracts/README.md`, `frontend/README.md`, `backend/ml/README.md`, `backend/ml/datasets/sources.md`, plus `main.py`, `core/config.py`, `pyproject.toml`, `.env.example`, `Makefile`, `scripts/check_structure.py`, `frontend/package.json`, `frontend/src/index.css`, `api/v1/health.py`, `.python-version`; confirmed clean tree on `main` at `4b9d8cf` before edits.
-- Created `docs/STATUS.md`, then per human instruction removed `docs/` and moved the log to root `STATUS.md`.
-- After the human updated `Agents.md` to the four-root-document model with status in `WORKFLOW.md` Section 14, removed root `STATUS.md`, corrected `workflow.md`, `unearth-decisions.md`, `README.md`, and `scripts/check_structure.py`, and wrote this status section with the daily log.
-- Verified `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (OFL-1.1) with `npm view`; wrote `frontend/README.md` with the finalized non-generic design system, motion spec, screen direction, engineering rules, and QA protocol; recorded the decision as D15 in `unearth-decisions.md`.
+- D21–D23 acceptance and `unearth-decisions.md` §11 remaining human inputs; new decisions recorded as `D<n>` entries in `unearth-decisions.md`.
