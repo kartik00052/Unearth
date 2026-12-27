@@ -3,146 +3,264 @@
 </p>
 
 <p align="center">
-  <code>Phase 0</code> <code>In active development</code> <code>Python 3.12</code> <code>Node 22</code> <code>PostgreSQL 17</code>
+  <a href="https://github.com/kartik00052/Unearth/actions/workflows/ci-backend.yml"><img src="https://github.com/kartik00052/Unearth/actions/workflows/ci-backend.yml/badge.svg" alt="Backend CI" /></a>
+  <a href="https://github.com/kartik00052/Unearth/actions/workflows/ci-frontend.yml"><img src="https://github.com/kartik00052/Unearth/actions/workflows/ci-frontend.yml/badge.svg" alt="Frontend CI" /></a>
+  <img src="https://img.shields.io/badge/status-Phase%200-0B7A63" alt="Status: Phase 0" />
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12" />
+  <img src="https://img.shields.io/badge/Node-22-5FA04E?logo=nodedotjs&logoColor=white" alt="Node 22" />
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
 </p>
 
-Unearth turns an undocumented legacy database or a folder of CSV exports into a versioned, tested, permissioned semantic contract for AI agents, and re-validates that contract whenever the data changes. It profiles sources, infers business meaning with concrete evidence, compiles typed read-only tools, enforces row and column policy, and watches for drift. It is **not** a general chatbot, never writes to customer databases, and never runs free-form SQL from agents.
+<p align="center">
+  <b>Give AI agents safe, typed, read-only tools over databases nobody documented.</b>
+</p>
 
-> **Status:** Phase 0 — foundations. All diagrams and outputs below describe the target architecture; no pipeline feature is implemented yet. See `WORKFLOW.md` Section 14 for exact status and `unearth-decisions.md` for accepted decisions (D1–D35).
+<p align="center">
+  <a href="#why-unearth">Why</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#safety-model">Safety</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#documentation">Docs</a>
+</p>
 
-## System architecture and end-to-end pipeline
+---
 
-### Core pipeline
+Unearth turns an undocumented legacy database, or a folder of CSV exports, into a **versioned, tested, permissioned semantic contract** for AI agents, and re-validates that contract when the data changes.
 
-```mermaid
-flowchart LR
-  subgraph IN["Inputs"]
-    DB["Read-only SQL<br/>Postgres / MySQL / SQL Server"]
-    FILE["CSV / Excel uploads"]
-  end
-  subgraph LAND["Landing"]
-    SW["SeaweedFS (S3 API)<br/>originals and signed bundles"]
-    DUCK["DuckDB<br/>isolated per-upload file"]
-  end
-  PROF["Profiling<br/>stats and Presidio PII<br/>read-only role"]
-  INFER["Cascaded inference<br/>rules, PyTorch CPU MLP,<br/>MaskedPayload LiteLLM + LangGraph"]
-  DECODE["Decode review UI<br/>raw layer, evidence, meaning layer"]
-  COMPILE["Compiled SELECT-only tools<br/>sqlglot at compile and pre-exec<br/>Ed25519 signed bundle"]
-  RUNTIME["mcp_runtime<br/>expiring status manifest, fail closed,<br/>local masking, CSV hosted by Unearth"]
-  DRIFT["Drift and lineage<br/>PSI, KS, embeddings, NetworkX<br/>affected tools marked unsafe"]
+> [!IMPORTANT]
+> **Phase 0: foundations.** No pipeline feature is implemented yet. Today the repo holds the design documents, a FastAPI app with a health endpoint, a React + Vite starter, and CI. Unless marked otherwise, everything below describes the **target design**.
 
-  DB --> PROF
-  FILE --> SW --> DUCK --> PROF
-  PROF --> INFER --> DECODE --> COMPILE --> RUNTIME
-  COMPILE --> DRIFT
-  RUNTIME --> DRIFT
-  DRIFT -. re-approve .-> DECODE
-```
+## Why Unearth
 
-Inference cascades from rules to a small CPU classifier to the LLM only for ambiguous columns, then to a human reviewer. LLM input is statistics-only by default; up to five masked values per non-PII column require a per-source audited opt-in (D35a). Every request returning customer-derived data, every tool call, every approval, and every policy change is audited with metadata only, never values (D35b).
+| The problem | Unearth's approach |
+|---|---|
+| Columns like `cst_st_cd` with no documentation | Infer meaning with evidence and confidence, then ask a human |
+| Free-form text-to-SQL guesses joins and meanings | Agents call compiled, typed, `SELECT`-only tools |
+| Agents can see more than they should | Row and column allow, mask and deny policies |
+| Schemas and data change silently | Drift detection marks affected tools unsafe |
 
-### Modular monolith boundary
+**It is not** a general chatbot. It never writes to customer databases and never runs free-form SQL from agents.
+
+## How it works
+
+<p align="center">
+  <img src="docs/assets/pipeline-flow.svg" alt="Animated target pipeline: connect, profile, infer, review, compile, serve, with a drift loop back to review" width="100%" />
+</p>
+
+1. **Connect** a read-only PostgreSQL, MySQL or SQL Server source, or upload CSV / Excel files.
+2. **Profile** columns, relationships and statistics, and detect PII with Presidio.
+3. **Infer** meaning in a cascade: rules, then a small CPU classifier, then an LLM for ambiguous columns only.
+4. **Review** the raw data layer, the evidence and the proposed meaning side by side.
+5. **Compile** approved meaning into typed tools inside a signed contract bundle.
+6. **Serve** them through `mcp_runtime`, and send drifted tools back for re-approval.
+
+### Inputs and outputs
+
+| You provide | You get |
+|---|---|
+| Read-only database connection, or CSV / Excel files | Data dictionary with meanings, evidence and calibrated confidence |
+| Optional PDF manuals and glossary | MCP server and REST API with typed, tested, read-only tools |
+| Optional business questions | Eval suite with pass rates |
+| Optional role and permission matrix | Policy files and an automated permission tester |
+| | Discovery reports, security review, drift dashboard and lineage graph |
+
+## Architecture
+
+A **modular monolith first**, with boundaries strict enough to split into services later.
 
 ```mermaid
 flowchart TB
-  FE["frontend/ (React + TypeScript)"] --> API["API replicas<br/>FastAPI sync def routes"]
-  API --> MOD
-  W["Worker<br/>Procrastinate on PostgreSQL"] --> MOD
-  MOD["app.modules/&lt;module&gt;<br/>facade.py and events.py are the only public surfaces"]
-  MOD --> PG["PostgreSQL 17<br/>schema per module plus platform<br/>RLS via app.tenant_id<br/>platform.outbox_events"]
-  MOD --> SW["SeaweedFS (S3 API)"]
-  PG --> W
-  subgraph STANDALONE["Outside the metadata boundary"]
-    RT["mcp_runtime<br/>loads signed bundle only<br/>no app.modules import, no metadata DB"]
-    ML["backend/ml<br/>offline training; API loads versioned artifacts"]
-  end
-  SW --> RT
+    subgraph Client["Frontend: React 19 + TypeScript + oxlint"]
+        UI["Decode / Profile / Tools / Drift / Lineage"]
+    end
+
+    subgraph API["Backend control plane: FastAPI, sync def"]
+        direction LR
+        M1["identity / audit"]
+        M2["sources / profiling"]
+        M3["semantics / policy"]
+        M4["tools / evals / drift / lineage / reports"]
+    end
+
+    subgraph Infra["Shared infrastructure"]
+        PG[("PostgreSQL 17<br/>schema per module + RLS<br/>Procrastinate queue + outbox")]
+        S3[("SeaweedFS, S3 API<br/>uploads and bundles")]
+    end
+
+    MCP["mcp_runtime<br/>customer-side, or hosted for CSV"]
+
+    UI -->|"typed client via @hey-api/openapi-ts"| API
+    API --> PG
+    API --> S3
+    S3 -->|"signed bundle + status.json"| MCP
+    PG -. "Procrastinate worker" .-> M2
 ```
 
-Modules communicate only through `facade.py` and `events.py`, with no cross-module foreign keys or joins (D1, D21). Background work runs in Procrastinate workers on PostgreSQL; Redis is removed (D25).
+**Boundary rules**
 
-## Inputs and outputs
+- Modules talk only through `facade.py` and `events.py`, with no cross-module foreign keys or joins.
+- Background jobs run on Procrastinate over PostgreSQL, so there is no Redis.
+- `mcp_runtime` imports nothing from `app.modules` and never touches the metadata database.
+- `backend/ml` trains offline; the API only loads versioned artifacts.
 
-| Inputs | Outputs |
+<details>
+<summary><b>Tool call path at runtime</b></summary>
+
+```mermaid
+sequenceDiagram
+    participant A as AI agent
+    participant R as mcp_runtime
+    participant D as Data source
+    A->>R: call typed tool
+    R->>R: verify signature, expiry, replay
+    R->>R: validate inputs, apply policy
+    alt invalid, expired, unsafe or denied
+        R-->>A: refuse (fail closed)
+    else allowed
+        R->>R: validate SQL with sqlglot
+        R->>D: bound, read-only SELECT
+        D-->>R: rows
+        R->>R: mask locally
+        R-->>A: typed result
+    end
+```
+
+</details>
+
+<details>
+<summary><b>Tool lifecycle</b></summary>
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft
+    draft --> approved: human review
+    approved --> unsafe: drift affects tool
+    unsafe --> approved: re-approved
+    approved --> retired
+    retired --> [*]
+```
+
+</details>
+
+## Safety model
+
+| Guarantee (design) | How it is enforced |
 |---|---|
-| Read-only database connection (PostgreSQL, MySQL, SQL Server) | Data dictionary with plain-English meanings, evidence, and calibrated confidence |
-| Uploaded CSV / Excel files | Generated MCP server and REST API with typed, read-only, tested tools |
-| Optional PDF manuals | Permission policy files and an automated permission tester |
-| Optional business questions | Eval suite with pass rates |
-| Optional role and permission matrix | Discovery and security-review reports |
-| Optional glossary | Drift dashboard with alerts and tool status, plus lineage graph and impact analysis |
-
-All outputs are planned for later phases; none are delivered in Phase 0.
+| Source access is read-only | Dedicated read-only role, statement timeouts, row limits |
+| Only safe SQL runs | `sqlglot` validation at compile time and again before execution |
+| LLMs see minimal data | Statistics only by default; up to 5 masked values per non-PII column, with audited per-source opt-in |
+| Source content is untrusted | Column names, values and comments are never treated as instructions |
+| Bundles cannot be silently altered | Ed25519 signatures with `key_id`, expiring status manifest, replay protection |
+| Actions are traceable | Audit records hold metadata only, never values |
 
 ## Tech stack
 
-| Area | Choice |
+| Layer | Choice |
 |---|---|
-| Runtimes | Python 3.12, PostgreSQL 17, Node 22, `uv`, `npm` (D5) |
-| API and DB | FastAPI sync `def` routes, SQLAlchemy 2.x sync sessions, `psycopg` 3, Pydantic v2, Alembic (D5, D18) |
-| Queue | Procrastinate on PostgreSQL behind `JobQueue`; no Redis (D25) |
-| Storage | SeaweedFS via S3 API and the `minio` Python client; isolated per-upload DuckDB files; no MinIO server (D20, D26) |
-| Inference | Rules, small PyTorch CPU classifier, LangGraph inference workflow, LiteLLM, local Ollama in dev (D31); exact `litellm` pin, never `1.82.7` or `1.82.8` (D33) |
-| Privacy and SQL safety | Presidio PII detection, `MaskedPayload` stats-only LLM input (D35a), `sqlglot` validation of all tool SQL at compile time and before execution including `mcp_runtime` (D35c) |
-| Policy and runtime | Compiled allow/mask/deny rules in a signed Ed25519 + `key_id` contract bundle with expiring status manifest, replay protection, and fail-closed behaviour; OpenFGA deferred (D22, D30, D32) |
-| Frontend | React, TypeScript, Vite, TanStack Query, Tailwind, shadcn/ui, `@hey-api/openapi-ts@0.99.0` (D27), `oxlint` (D28), `@xyflow/react` + `@dagrejs/dagre` (D29) |
-| Supply chain | Hashed `uv.lock` and `package-lock.json`, `uv sync --locked`, `npm ci`, no release younger than 14 days unless a security fix (D33) |
+| API and data | Python 3.12, FastAPI, SQLAlchemy 2 (sync), `psycopg` 3, Pydantic v2, Alembic |
+| Jobs and storage | Procrastinate, PostgreSQL 17, SeaweedFS, DuckDB (one isolated file per upload) |
+| Inference | Rules, PyTorch (CPU), LangGraph, LiteLLM, Ollama for development |
+| Privacy and policy | Presidio, `sqlglot`, compiled policy rules, Ed25519 |
+| Frontend | React, TypeScript, Vite, TanStack Query, Tailwind, shadcn/ui, React Flow |
+| Supply chain | Locked installs; new releases must be 14 days old unless they fix security issues |
+
+This is the chosen stack; many of these are not installed yet.
+
+## Quick start
+
+**Prerequisites:** [uv](https://docs.astral.sh/uv/) and Node.js 22+.
+
+```bash
+git clone https://github.com/kartik00052/Unearth.git
+cd Unearth
+```
+
+Run the backend:
+
+```bash
+cd backend
+uv sync --locked
+uv run uvicorn app.main:app --reload
+# http://127.0.0.1:8000/api/v1/health  ->  {"status":"ok"}
+# http://127.0.0.1:8000/docs           ->  API docs
+```
+
+In a second terminal, from the repo root, run the frontend:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+PostgreSQL and SeaweedFS are not needed for the health endpoint. `docker-compose.yml` is still an empty placeholder. When you configure settings, copy `.env.example` to `.env` in the repo root, and never commit it.
+
+### Developer commands
+
+| Task | Command |
+|---|---|
+| Tests | `make test` |
+| Lint | `make lint` |
+| Type check | `make typecheck` |
+| Regenerate OpenAPI | `make openapi` |
+| Frontend checks | `cd frontend && npm run lint && npm run build` |
+
+No `make`? Run `uv run pytest -q`, `uv run ruff check .`, `uv run mypy app` or `uv run python -m scripts.export_openapi` from `backend/`.
 
 ## Repository map
 
-Target layout under accepted D1; `backend/app/` still uses the older layered layout and `scripts/check_structure.py` still encodes it (tracked in `WORKFLOW.md` Section 14).
-
 ```text
 Unearth/
-├── AGENTS.md  WORKFLOW.md  unearth-decisions.md  README.md  frontend.md
-├── Makefile  docker-compose.yml  .env.example
-├── .github/workflows/        # ci-backend.yml, ci-frontend.yml (evals-gate.yml, release.yml planned)
-├── contracts/                # generated openapi.json (semantic-contract.schema.json planned)
-├── docs/assets/              # documentation assets
-├── docs/results/             # script-generated metrics (not Markdown, never hand-typed)
-├── demo/                     # uglify_schema.py, inject_drift.py, ground_truth.yaml, sample_questions.yaml, csv/
-├── infra/                    # docker/, postgres/, seaweedfs/, otel/, prometheus/, grafana/, k8s/, helm/unearth/
-├── scripts/                  # check_structure.py
 ├── backend/
-│   ├── app/                  # main.py, core/, db/, platform/, modules/<module>/
-│   ├── ml/                   # offline training code, not imported by the API
-│   ├── mcp_runtime/          # the server customers run
-│   ├── scripts/              # export_openapi.py, seed_demo.py
-│   └── alembic/  tests/ (unit, integration, e2e, fixtures)
-└── frontend/
-    └── src/                  # app/, api/generated/, features/, components/, hooks/, lib/, types/
+│   ├── app/            # FastAPI control plane
+│   ├── mcp_runtime/    # customer-side tool server
+│   ├── ml/             # offline training
+│   └── tests/
+├── frontend/           # React + TypeScript
+├── contracts/          # generated openapi.json (do not hand-edit)
+├── docs/assets/        # README graphics
+├── scripts/            # structure checks
+├── AGENTS.md           # rules for contributors and coding agents
+├── WORKFLOW.md         # build plan and status
+├── frontend.md         # frontend specification
+└── unearth-decisions.md
 ```
 
-`frontend.md` is the approved root Markdown exception and the authoritative frontend spec (D34, D35). `contracts/openapi.json` is generated by `make openapi` (or `cd backend && uv run python -m scripts.export_openapi`); never edit generated files by hand.
+`backend/app/` still uses a layered layout with many placeholder files. The accepted target is `app/modules/<module>/`.
 
-## Local development
+## Roadmap
 
-Prerequisites: [uv](https://docs.astral.sh/uv/) and Node.js 22 or newer. PostgreSQL 17 and SeaweedFS (S3 API) are planned local services; `docker-compose.yml` is currently an empty placeholder and `.env.example` still carries legacy `REDIS_URL` and `MINIO_*` keys (tracked in `WORKFLOW.md` Section 14).
+| Phase | Focus | Status |
+|:---:|---|---|
+| 0 | Foundations | 🟡 In progress |
+| 1 | Data in: connect, upload, profile | ⚪ Planned |
+| 2 | First screens | ⚪ Planned |
+| 3 | Meaning inference and review | ⚪ Planned |
+| 4 | Tools, policy, MCP | ⚪ Planned |
+| 5 | Evals, drift, lineage | ⚪ Planned |
+| 6 | Production readiness | ⚪ Planned |
+| 7 | Modular monolith to microservices | ⚪ Planned |
 
-The `Makefile` wraps common backend tasks (`make test`, `make lint`, `make typecheck`, `make openapi`). On Windows PowerShell run the equivalent commands directly:
-
-```powershell
-# Backend (from backend/)
-uv sync --locked
-uv run pytest -q
-uv run ruff check .
-uv run mypy app
-uv run alembic heads
-uv run python -m scripts.export_openapi
-uv run uvicorn app.main:app --reload
-
-# Frontend (from frontend/)
-npm ci
-npm run build
-npm run lint
-```
-
-Copy `.env.example` to `.env` in the repository root and adjust values before starting the API. Settings load `.env` from the repository root regardless of the working directory (D24). Never commit `.env` or real secrets.
+Live status is in [`WORKFLOW.md`](WORKFLOW.md), Section 14.
 
 ## Documentation
 
-- [Documentation site](https://kartik00052.github.io/Unearth/)
-- `WORKFLOW.md` Section 14 — current status, next tasks, known issues
-- `unearth-decisions.md` — accepted and proposed decisions (D1–D35), data model, demo datasets
-- `AGENTS.md` — rules, domain glossary, backend and frontend design direction, task protocol
-- `frontend.md` — authoritative frontend specification (D34)
+| Read this | For |
+|---|---|
+| [Documentation site](https://kartik00052.github.io/Unearth/) | Overview |
+| [`WORKFLOW.md`](WORKFLOW.md) | Phases, tasks, current status, known issues |
+| [`unearth-decisions.md`](unearth-decisions.md) | Architecture decisions and data model |
+| [`AGENTS.md`](AGENTS.md) | Engineering rules and domain glossary |
+| [`frontend.md`](frontend.md) | UI specification |
+
+## Contributing
+
+Read [`AGENTS.md`](AGENTS.md) first, pick a task from [`WORKFLOW.md`](WORKFLOW.md), keep the change small, add tests, and run the checks above before opening a pull request.
+
+## License
+
+No license file has been added yet, so reuse rights are not granted.
+
+<p align="center"><a href="#why-unearth">⬆ Back to top</a></p>
