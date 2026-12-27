@@ -1,13 +1,23 @@
 # frontend.md — Unearth Frontend Design & Implementation Specification
 
-> **Status:** authoritative frontend specification, created 2026-12-24 per explicit human instruction
-> ("Root frontend.md"). Recorded as D34/D35: this is the single authoritative frontend design
-> reference; the earlier frontend spec file was deleted under D35 at the owner's request. Nothing
-> in this document is implemented yet: this is research and design content only, not code, installs,
-> or configuration changes.
+> **Status:** authoritative frontend specification (D34/D35), revised 2026-12-27 with the
+> constellation-on-black visual system. Nothing in this document is implemented yet.
 
-**Reading order:** `AGENTS.md` §9, §22, §23 (authoritative rules) → `WORKFLOW.md` §0–3, §7, Phase 2
-onward → `unearth-decisions.md` D1–D35 (D34/D35 authoritative) → this file.
+**Reading order:** `AGENTS.md` §9, §22, §23 → `WORKFLOW.md` §0–3, §7, Phase 2 onward →
+`unearth-decisions.md` → this file.
+
+---
+
+## 0. Decision to record first
+
+Add to `unearth-decisions.md`, then update `AGENTS.md` §22, or coding agents will follow the old look:
+
+> **D36, visual system.** `frontend.md` replaces D15's palette and fonts and `AGENTS.md` §22 visual
+> rules: dark theme, uppercase labels, scroll-driven 3D particles and gradients inside the particle
+> scene and logo are allowed. Particles appear on public pages only. §22's usability, copy and
+> accessibility rules still apply.
+
+Until then, where `AGENTS.md` §22 visual rules and this file differ, D36 is pending: ask the owner.
 
 ---
 
@@ -28,17 +38,23 @@ onward → `unearth-decisions.md` D1–D35 (D34/D35 authoritative) → this file
   Meaning; Evidence → Evidence; Contract → Data contract; Drift event → Change detected;
   Tool (`unsafe`) → Paused (data changed); Review → Review.
 
+---
+
 ## 2. Vision and differentiation
 
 - **The one memorable thing — the Decode view:** every column shown as two layers side by side —
   the **raw layer** (legacy identifier + real sample values, monospace data face) and the
   **meaning layer** (plain-language meaning, UI face) — connected by visible **evidence**
   (`AGENTS.md` §22.1). Approving a meaning is the signature moment (`AGENTS.md` §22.7).
-- **Design thesis:** Unearth is an evidence-driven review tool for experts, never a marketing site,
+- **Design thesis:** Unearth is an evidence-driven review tool for experts, never a
   generic SaaS dashboard, or AI chat window (`AGENTS.md` §22.1).
+- **Two surfaces:** public pages (`/`, `/login`) carry the 3D constellation experience; the
+  workbench (`/app/*`) uses the same tokens with no particles or smooth scroll.
 - **Differentiation test:** if a screenshot could belong to any other SaaS app, it fails
-  `AGENTS.md` §22.2. Design boldness is spent on Decode; every other screen stays disciplined,
+  `AGENTS.md` §22.2. Design boldness is spent on the public pages and Decode; every other workbench screen stays disciplined,
   dense, and quiet.
+
+---
 
 ## 3. Product status and scope of this specification
 
@@ -55,6 +71,11 @@ does not exist; `Makefile` has no `client` target; `frontend/package.json` insta
 type, or seeded fixture exists for it yet. This document specifies target UX and design; it does
 not claim operational behaviour. Per `AGENTS.md` §23.1 step 4 and §24, the frontend consumes only
 generated types from OpenAPI; missing types require a backend change, never invented shapes.
+
+**Checked 2026-12-27:** `frontend/package.json` has TypeScript `~7.0.2`; D27 requires `~6.0.2`.
+Downgrade before adding `@hey-api/openapi-ts`.
+
+---
 
 ## 4. Research findings and tool comparison
 
@@ -75,6 +96,8 @@ documentation was fetched on 2026-12-24 (URLs and access dates in §32).
 | Codegen | `@hey-api/openapi-ts@0.99.0`, TypeScript `~6.0.2` | MIT | **Resolved by D27:** replaces `openapi-typescript` + `openapi-fetch`; TS7 support pending stable custom `ts-compiler`. Generator script and `make client` still missing (`WORKFLOW.md:383`). |
 | Testing | `vitest 5.1.2`, `@playwright/test 1.66.1`, `@axe-core/playwright 4.14.1` | MIT / Apache-2.0 / MPL-2.0 | Approved (`unearth-decisions.md:91`); not installed. Use Vitest for logic/components, Playwright for flows, axe for a11y. |
 | Graph | `@xyflow/react`, `@dagrejs/dagre` | MIT | **Resolved by D29:** `@xyflow/react` replaces `reactflow`; versions chosen at install time under D33. |
+| 3D | `three 0.186`, `@react-three/fiber 9` | MIT | WebGPU with WebGL 2 fallback (§17). Not installed. |
+| Scroll and motion | `gsap 3` + ScrollTrigger, `@gsap/react`, `lenis 1` | GSAP standard licence; Lenis MIT | GSAP is free under its own licence, not an open-source one. Public pages only. Not installed. |
 | Virtualisation | `@tanstack/react-virtual 3.15.4` | MIT | Not approved or installed. Only justified for tables > ~200 rows (`AGENTS.md` §23.3); `DECISION REQUIRED` if/when needed. |
 
 - **Reference patterns (not copied templates):** dense keyboard-driven review queues and command
@@ -84,6 +107,12 @@ documentation was fetched on 2026-12-24 (URLs and access dates in §32).
   not as sources of visual claims. Unearth's differentiator is the raw/meaning/evidence Decode
   layer, which none of these provide.
 
+**Skills needed:** React and TypeScript; CSS layout and design tokens; three.js scenes and
+instancing; TSL shader basics (vectors, noise, curl); GSAP scroll animation; GPU profiling;
+accessibility; API integration with generated types.
+
+---
+
 ## 5. Visual principles
 
 1. **Evidence before opinion:** a proposed meaning is never shown without its supporting profile
@@ -92,100 +121,111 @@ documentation was fetched on 2026-12-24 (URLs and access dates in §32).
    literal raw data (`AGENTS.md` §22.4).
 3. **Asymmetric editorial grid** for reading surfaces (Decode, evidence, reports); full-bleed
    dense grid for working surfaces (tables, lineage) (`AGENTS.md` §22.5). Never centre everything.
-4. **Tone shifts and single rules** separate regions; no floating-card kit (`AGENTS.md` §22.3).
+4. **Space and single hairlines** separate regions; no floating cards or shadows.
 5. **Colour never carries meaning alone:** pair every status with shape and text (`AGENTS.md` §22.3).
-6. **Desktop-first expert tool:** fully usable at 1024px, read-only usable at 390px
+6. **The void is the design:** black canvas, weight-400 display type, one violet action.
+7. **Desktop-first expert tool:** fully usable at 1024px, read-only usable at 390px
    (`AGENTS.md` §22.5).
+
+---
 
 ## 6. What to avoid (anti-slop checklist)
 
-Reject any screen containing items from `AGENTS.md` §22.2:
-warm cream + serif + terracotta; near-black + acid-green/vermilion; broadsheet hairlines and zero
-radius; identical rounded SaaS cards with soft grey shadows; gradient washes; four identical stat
-cards; purple/indigo-to-blue gradients, glow, glassmorphism, gradient text; tracked-out ALL-CAPS
-eyebrows; middle-dot meta strings (`A · B · C`); `WORD — fragment` labels; `→` appended to every
-link/button; accented word in a headline; numbered markers on non-sequences (the 6-stage pipeline
-stepper **is** a real sequence); monospace decorative labels; tinted near-black as "black";
-fade-and-slide-up entrances on every section; hover lift on every card; emoji icons; stock
-illustrations; lorem ipsum; fake logos/testimonials/metrics; unthemed shadcn/ui defaults;
-rainbow palettes; marketing copy ("Supercharge", "Unlock", "Seamless", "Welcome back").
+Reject any screen containing:
+warm cream + serif + terracotta; identical SaaS cards with soft grey shadows; gradient washes on UI
+(gradients belong only in the logo and particle scene); four identical stat cards; glassmorphism;
+gradient text; glow outside the particle scene; middle-dot meta strings (`A · B · C`);
+`WORD — fragment` labels; `→` appended to every link or button; numbered markers on non-sequences;
+monospace decorative labels; hover lift on every card; emoji icons; stock illustrations; lorem
+ipsum; fake logos, testimonials, team members or metrics; unthemed shadcn/ui defaults; marketing
+filler ("Supercharge", "Unlock", "Seamless", "Welcome back"); more than one filled button per view.
+
+Now allowed (D36): uppercase nav, button and eyebrow labels; a near-black-free pure `#000000`
+canvas; multicolour particles.
+
+---
 
 ## 7. Typography
 
-**Selected families (approved D15, verified via `npm view` and `npm pack --dry-run --json` on
-2026-12-24):**
+| Family | Role |
+|---|---|
+| PPNeueMontreal (fallback `@fontsource/inter`) | All UI and prose |
+| `@fontsource/spline-sans-mono` | Raw identifiers, sample values, SQL, ids **only** |
 
-| Package | Version | Licence | Role |
-|---|---|---|---|
-| `@fontsource/schibsted-grotesk` | 5.3.1 | OFL-1.1 | UI and prose: navigation, headings, meanings, buttons, reports |
-| `@fontsource/spline-sans-mono` | 5.3.1 | OFL-1.1 | Machine layer **only**: raw legacy identifiers, real sample values, SQL, ids |
+PPNeueMontreal is a commercial Pangram Pangram typeface: get a web licence before shipping, and do
+not commit font files to the public repo unless it allows that. Self-host all fonts.
 
-- **Self-host only** via `@fontsource`; no third-party CDN (`AGENTS.md` §22.4). Both packages ship
-  `LICENSE`, `metadata.json`, `scss/metadata.scss`, and static latin `.woff2`/`.woff` files
-  (Schibsted normal 400–700 + italic 400–900; Spline normal 400–700 + italic 300–700).
-  **No variable font files** in these packages; static weights only.
-- **Licence:** SIL Open Font License 1.1 (`https://openfontlicense.org/open-font-license-official-text/`,
-  verified 2026-12-24). Include/keep `LICENSE` notices when installing; self-hosting does not
-  remove attribution obligations. Human may swap families by changing tokens only.
-- **Type scale from tokens:** 12 / 13 / 14 / 16 / 20 / 28 / 40, deliberate weights and line heights.
-- **Rules:** `font-variant-numeric: tabular-nums` for numbers in tables; sentence case everywhere;
-  prose line length under 80 characters; headings are real size + weight hierarchy, not decoration;
-  no monospace for non-raw labels.
+Scale: 12, 14, 15, 18, 24, 27, 36, 42, 48, 78, 113px.
+
+- Headlines are weight 400, never bold. Sizes of 42px and up use the tracking tokens.
+- Marketing body is 18px weight 200. Workbench body and table text is 15px weight 400, because thin text is tiring in dense screens.
+- Nav labels and buttons are 14px, 600, uppercase, 0.025em. Turn on `"ss01"`.
+- Display scales fluidly: `font-size: clamp(48px, 8vw, var(--text-display))`.
+- `font-variant-numeric: tabular-nums` in tables; prose under 80 characters.
+
+---
 
 ## 8. Color and design tokens
 
-Single source of truth: `frontend/src/index.css` as CSS variables; Tailwind theme extends from them
-(`AGENTS.md` §22.3, `WORKFLOW.md:382`). **No hard-coded hex values,
-font names, or magic spacing numbers in components.** Dark mode is achieved by overriding tokens
-only. Tokens below are the approved D15 palette; this document does not change them.
+Single source of truth: `frontend/src/styles/` (files in the appendix), imported by
+`src/index.css`. **No hard-coded hex values, font names or spacing numbers in components.** The
+shader reads particle colours from the same tokens.
+
+Colours, type and spacing are flat and tokenised. Components never hard-code values.
+
+| Token | Hex | Role |
+|---|---|---|
+| Void | `#000000` | Every page background |
+| Bone White | `#ffffff` | Headlines and body |
+| Ash Gray | `#9a9a9a` | Muted nav, secondary labels |
+| Silver Mist | `#bdbdbd` | Captions, supporting text |
+| Electric Iris | `#8052ff` | The one filled action button, active state |
+| Saffron Spark | `#ffb829` | Eyebrow labels, links, "needs attention" |
+| Deep Verdant | `#15846e` | Logo gradient, particles, "approved" |
+
+The source files list the Deep Verdant surface as `#15846` (invalid CSS); it is corrected to `#15846e` below.
+
+The reference has no error colour, which a safety product needs.
 
 ```css
-:root {
-  --limestone:    #ECEFEA;  /* page background */
-  --limestone-2:  #E1E6E1;  /* inset regions, table header */
-  --surface:      #F6F8F5;  /* raised panels, popovers */
-  --bedrock:      #1B2A28;  /* primary text, deep green-slate ink */
-  --slate:        #566663;  /* secondary text */
-  --rule:         #C9D1CC;  /* borders and dividers */
-
-  --malachite:     #0B7A63; /* primary action, focus ring, "approved" */
-  --malachite-ink: #F3FAF7; /* text on malachite */
-  --lapis:         #34567A; /* informational, links in prose */
-  --sulphur:       #C99A12; /* needs attention */
-  --cinnabar:      #B0352B; /* error, destructive, "unsafe" */
-
-  --strata-1: #B0352B;
-  --strata-2: #C9742A;
-  --strata-3: #C99A12;
-  --strata-4: #7FA05A;
-  --strata-5: #0B7A63;
-
-  --radius-data: 2px;   /* cells, inputs, tags */
-  --radius-panel: 6px;  /* panels, dialogs */
-  --space-unit: 4px;    /* all spacing is multiples of this */
+@theme {
+  --color-signal-red: #ff5c5c;   /* error, destructive, paused/unsafe */
+  --font-data: 'Spline Sans Mono', ui-monospace, monospace;
+  --color-rule: rgb(255 255 255 / 0.12);  /* workbench hairline */
+  --color-particle-magenta: #d94fd0;
+  --color-particle-blue: #4f7bff;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 ```
 
-- **Contrast is verified, not assumed:** WCAG AA 4.5:1 body text, 3:1 large text and UI
-  boundaries; if a pair fails, change the token, not the component (`AGENTS.md` §22.3).
-- Confidence strata are always paired with a number and text label, never colour alone.
+Status is always colour **plus** shape **plus** text.
+
+**Confidence strip:** Low `--color-signal-red`, Medium `--color-saffron-spark`, High
+`--color-deep-verdant`, always with a number and text label. WCAG AA contrast is verified, not
+assumed.
+
+---
 
 ## 9. Spacing, density, borders, surfaces, shadows
 
-- All spacing is multiples of `--space-unit` (4px). Two densities: **compact** 32px table rows
-  (default), **comfortable** 40px optional (`AGENTS.md` §22.3).
-- Radii follow hierarchy: `--radius-data` 2px for cells/inputs/tags; `--radius-panel` 6px for
-  panels/dialogs. Not one radius on everything.
-- Shadows: almost none. Separate regions with tone shifts (`--limestone`, `--limestone-2`,
-  `--surface`) and single `--rule` borders. A card is used only for a discrete object a person
-  acts on as a unit (one tool, one report), never as a wrapper for every text block.
+- 6px spacing unit; section gap 60 to 120px; max width 1280px.
+- Radius 24px for nav, buttons, panels and dialogs; full pill for tags; table cells stay square.
+- Workbench tables: compact 32px rows (default) or comfortable 40px.
+- No shadows. Public pages have no card boxes; workbench regions use one `--color-rule` hairline.
+- Primary button: iris fill, white uppercase text, 22.5px radius, 14.4px × 16px padding.
+- Nav: transparent, logo left, links, one iris pill right; no border or blur.
+- Logo: an original Unearth shard mark with an iris-to-verdant gradient.
+
+---
 
 ## 10. Iconography
 
 - Use `lucide-react` (approved, `unearth-decisions.md:91`), sized on the 4px grid, stroke
-  consistent, inheriting `--bedrock`/`--slate` via currentColor.
+  consistent, inheriting white or ash via `currentColor`.
 - No emoji icons, no stock illustrations, no fake logos (`AGENTS.md` §22.2). Status is never
   conveyed by icon or colour alone; pair with a text label.
+
+---
 
 ## 11. App shell and context bar (`PLANNED`)
 
@@ -213,6 +253,8 @@ only. Tokens below are the approved D15 palette; this document does not change t
 +----------------------------------------------------------------------------------+
 ```
 
+---
+
 ## 12. Navigation and keyboard model (`PLANNED`)
 
 - Route-level navigation lives in `src/app/router.tsx`; protected routes redirect to sign-in
@@ -225,6 +267,8 @@ only. Tokens below are the approved D15 palette; this document does not change t
   (`queued`, `running`, `succeeded`, `failed`, `cancelled`), with `aria-live` updates and cancel
   (`WORKFLOW.md:388`, `AGENTS.md` §9). `GET /jobs/{id}` and `POST /sources/{id}/test` etc. are
   **`PLANNED`** — not present in `contracts/openapi.json`.
+
+---
 
 ## 13. Page-by-page UX (all feature screens `PLANNED`)
 
@@ -248,6 +292,8 @@ Status marker applies to every item below: **no feature endpoint exists in
 ("Approve meaning", not "Submit"); the same action keeps the same name through the flow
 ("Approve" → toast "Approved"); errors say what happened and how to fix it, with no apology or
 blame; real copy only (`AGENTS.md` §22.8).
+
+---
 
 ## 14. ASCII wireframes (`PLANNED`)
 
@@ -318,11 +364,13 @@ Lineage:   [React Flow canvas] node shapes by type; Impact mode highlights blast
 Reports:   [editorial live preview, <80ch measure]            [Export PDF] [Export HTML]
 ```
 
+---
+
 ## 15. Signature Decode view (`PLANNED`)
 
 - Raw layer: legacy table/column identifier and real sample values in `--font-data`
   (Spline Sans Mono), masked if PII (`AGENTS.md` §22.1, §7.4, §23.3).
-- Meaning layer: plain-language meaning in `--font-ui` (Schibsted Grotesk), never monospace.
+- Meaning layer: plain-language meaning in the UI face (§7), never monospace.
 - Evidence panel: concrete profile facts only (sample values, join overlap, name pattern, doc
   excerpt); every proposed meaning carries evidence and derived confidence, never the LLM's
   self-reported confidence (`AGENTS.md` §11).
@@ -332,41 +380,172 @@ Reports:   [editorial live preview, <80ch measure]            [Export PDF] [Expo
   sensible place after each action (`AGENTS.md` §23.1 step 7).
 - **Signature moment:** on approval, the raw identifier resolves into its plain-language meaning
   via a short text transition (cross-fade + width settle, ~180ms). Everything else stays still
-  (`AGENTS.md` §22.7, D15).
+  (`AGENTS.md` §22.7).
+
+---
 
 ## 16. Evidence and confidence display (`PLANNED`)
 
 - Confidence = f(classifier probability, verifier agreement, evidence strength); never LLM
   self-reported confidence (`AGENTS.md` §11). "Unknown" is a valid, preferred answer.
-- Display as **segmented strip (`--strata-1`…`--strata-5`) + numeric score + text label**
+- Display as **segmented strip (§8 confidence colours) + numeric score + text label**
   (`AGENTS.md` §22.6). Colour is never the sole carrier (§8).
 - Strip settles to its segment on load as subtle craft (§17); no decorative animation.
 
-## 17. Motion specification
+---
 
-Approved level (D15): **signature + subtle craft**. Motion answers a person's action; it is never
-decoration. Default 120–200ms, ease-out; `prefers-reduced-motion: reduce` disables nonessential
-transitions (`AGENTS.md` §22.7, MDN reference §32).
+## 17. Motion and 3D specification
 
-| Kind | Behaviour |
-|---|---|
-| **Signature moment (Decode approval)** | Raw identifier resolves into plain-language meaning: cross-fade + width settle, ~180ms. Everything else stays still. |
-| **Subtle craft** | Skeleton fill stagger shaped like real content; confidence strip settles to its segment on load; evidence panel takes focus smoothly on row selection; input focus ring draws on `--malachite`. |
-| **Allowed** | Panel open/close, row expand, toast, real upload progress, job-status pulse. |
-| **Forbidden** | Scroll-triggered reveals, hover lift on every card, animated gradients, glow, fade-and-slide-up entrances on every section, motion carrying essential meaning when reduced motion is on. |
+Two levels. **Public pages:** scroll-driven 3D constellation (below). **Workbench:** quiet motion
+only, 120 to 200ms ease-out: the 180ms Decode approval cross-fade, shaped skeletons, panel
+open/close, row expand, toast, real upload progress. No scroll reveals or particles there. Never
+show success or progress before the backend confirms it.
 
-- Loading uses **skeletons shaped like real content**, not generic spinners (spinners only for
-  short in-button waits) (`AGENTS.md` §22.7).
-- **No fake success:** never show a completed progress bar, approval, or job state before the
-  backend confirms it; derive all progress from real job/upload status.
+The numbers here are Unearth's starting values, not measurements of Dala. Tune them against the reference in a browser.
+
+### 17.1 Particle system
+
+- One `InstancedMesh` of outlined tetrahedra: 16,000 on desktop, 6,000 on small or weak devices.
+- Colours per instance: iris, saffron, verdant, magenta `#d94fd0`, blue `#4f7bff` (particle-only).
+- A separate ambient field of about 600 dim triangles drifts across the page.
+- Shapes are point sets sampled with `MeshSurfaceSampler`, all resampled to the same count.
+
+### 17.2 Scroll story (follows the reference video)
+
+The order and choreography follow the reference; shapes and words are Unearth's. Video times show the relative pacing only, since the site is driven by scroll.
+
+| # | Section (video time) | Particles and camera | Content |
+|---|---|---|---|
+| 1 | Hero (0:00–0:03) | Layered strata, right column | "Unearth what your data means." + "Get started" |
+| 2 | Value (0:04–0:09) | Camera zooms in; shape shifts left | "Trust what your agents read." Evidence and confidence |
+| 3 | Problem (0:10–0:16) | Scatter across the full screen | "Nobody documented this." PostgreSQL, MySQL, SQL Server, CSV, Excel |
+| 4 | Solution (0:17–0:23) | Regroup into a glowing key | "Unlock the meaning." Typed tools, MCP server, REST API |
+| 5 | Mission (0:24–0:29) | Rotating network sphere | "Change is caught." Drift, lineage, paused tools |
+| 6 | Pipeline (0:30–0:33) | Sphere dims to the background | Horizontal carousel with dots: Profile, Meaning, Tools, Policy, Evals, Drift |
+| 7 | Built with (0:34–0:37) | Ambient field only | Tech row: Python, FastAPI, PostgreSQL, React, three.js |
+| 8 | Footer CTA (0:38–0:42) | Assemble into the Unearth logo | "Your data has the answer." + "Get started" |
+
+Sections 6 and 7 replace the reference's team and investor blocks with real Unearth content.
+
+"Glowing" (section 4) uses additive blending on the particles only, with no bloom pass at first.
+
+### 17.3 Behaviour
+
+| Motion | Trigger | Behaviour |
+|---|---|---|
+| Preloader | First load | Counter 0 to 100 from **real** asset progress, then particles assemble over 1.6s |
+| Morph | Scroll | `uProgress` scrubbed with 0.8s lag; per-particle stagger |
+| Curl turbulence | Mid-morph | Strength follows `sin(progress × π)`: zero at rest shapes |
+| Velocity dispersion | Fast scroll | Extra swirl, eased back over about 0.6s |
+| Mouse repulsion | Hover | Particles within 0.8 units push away |
+| Idle | Always | Slow drift and group rotation (0.03 rad/s) |
+| Camera | Section change | Shape slides to the opposite column, 1.2s `power2.inOut` |
+| Headlines | Enter view | Lines rise 24px and fade, 0.9s, stagger 0.08s |
+| Buttons and links | Hover, focus | 160ms colour transition; visible 2px saffron focus ring |
+| Workbench approval | Approve | Raw identifier cross-fades to its meaning, 180ms |
+
+### 17.4 Particle module
+
+This type-checks against `three` 0.186. It has not been run on a GPU yet. Fill `from`/`to` with two shapes, set `needsUpdate = true`, then animate `uProgress`.
+
+```ts
+import * as THREE from 'three/webgpu'
+import { Fn, instancedBufferAttribute, uniform, positionLocal, mix, sin, mx_noise_vec3, vec3, smoothstep, time, PI } from 'three/tsl'
+
+export function createMorph(count: number, colors: Float32Array) {
+  const from = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
+  const to = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
+  const seed = new THREE.InstancedBufferAttribute(Float32Array.from({ length: count }, Math.random), 1)
+  const color = new THREE.InstancedBufferAttribute(colors, 3)
+
+  const uProgress = uniform(0) // 0..1, driven by ScrollTrigger
+  const uVelocity = uniform(0) // smoothed scroll speed, 0..1
+  const uPointer = uniform(new THREE.Vector3(99, 99, 0))
+
+  const material = new THREE.MeshBasicNodeMaterial({ wireframe: true })
+  material.colorNode = instancedBufferAttribute<'vec3'>(color, 'vec3')
+
+  material.positionNode = Fn(() => {
+    const a = instancedBufferAttribute<'vec3'>(from, 'vec3')
+    const b = instancedBufferAttribute<'vec3'>(to, 'vec3')
+    const s = instancedBufferAttribute<'float'>(seed, 'float')
+    // each shard starts slightly later than the last: smoother than a lockstep morph
+    const p = smoothstep(s.mul(0.25), s.mul(0.25).add(0.75), uProgress)
+    const base = mix(a, b, p)
+
+    // curl of a noise potential, by finite differences (divergence-free swirl)
+    const q = base.mul(0.8).add(time.mul(0.08))
+    const e = 0.1
+    const dx = mx_noise_vec3(q.add(vec3(e, 0, 0))).sub(mx_noise_vec3(q.sub(vec3(e, 0, 0))))
+    const dy = mx_noise_vec3(q.add(vec3(0, e, 0))).sub(mx_noise_vec3(q.sub(vec3(0, e, 0))))
+    const dz = mx_noise_vec3(q.add(vec3(0, 0, e))).sub(mx_noise_vec3(q.sub(vec3(0, 0, e))))
+    const curl = vec3(dy.z.sub(dz.y), dz.x.sub(dx.z), dx.y.sub(dy.x)).div(2 * e)
+
+    const swirl = curl.mul(sin(p.mul(PI)).mul(0.6).add(uVelocity.mul(0.25)).add(0.02))
+    const world = base.add(swirl)
+    const away = world.sub(uPointer)
+    const push = smoothstep(0, 0.8, away.length()).oneMinus().mul(0.35)
+
+    return positionLocal.add(world).add(away.normalize().mul(push))
+  })()
+
+  const mesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.018), material, count)
+  mesh.frustumCulled = false
+  const identity = new THREE.Matrix4()
+  for (let i = 0; i < count; i++) mesh.setMatrixAt(i, identity)
+
+  return { mesh, from, to, uProgress, uVelocity, uPointer }
+}
+```
+
+### 17.5 Scroll wiring
+
+```ts
+import Lenis from 'lenis'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
+
+export function startSmoothScroll() {
+  const lenis = new Lenis()
+  lenis.on('scroll', ScrollTrigger.update)
+  const tick = (seconds: number) => lenis.raf(seconds * 1000)
+  gsap.ticker.add(tick)
+  gsap.ticker.lagSmoothing(0)
+  return () => { gsap.ticker.remove(tick); lenis.destroy() }
+}
+```
+
+For each adjacent section pair, a `ScrollTrigger` with `scrub: 0.8` loads that pair into `from`/`to` when it becomes active and writes `self.progress` to `uProgress.value`. Write uniforms directly; never put per-frame values in React state.
+
+R3F setup:
+
+```tsx
+<Canvas dpr={[1, 1.75]} gl={async (props) => {
+  const renderer = new THREE.WebGPURenderer(props as ConstructorParameters<typeof THREE.WebGPURenderer>[0])
+  await renderer.init()
+  return renderer
+}} />
+```
+
+### 17.6 Fallbacks and budgets
+
+- `prefers-reduced-motion`: no Lenis, morphs, repulsion or drift. Show one still shape per section.
+- No WebGPU or WebGL 2, or context lost: show a static poster image. All text stays in the DOM.
+- Targets to measure: 60fps on a mid-range laptop, LCP under 2.5s, and the 3D chunk loaded after first text paint.
+- Pause rendering when the tab or canvas is hidden. Drop to 6,000 particles if frames stay slow. Dispose geometry and materials on unmount.
+- The canvas is `aria-hidden` and never takes keyboard focus.
+
+---
 
 ## 18. Timing, easing and reduced motion
 
-- Duration 120–200ms, ease-out; one signature ~180ms transition (§17).
-- Respect `prefers-reduced-motion: reduce` for every nonessential transition; essential state
-  changes (approval outcome, error, job status) remain communicated by text and `aria-live`,
-  not animation alone.
-- Verify with reduced motion enabled during visual QA (§28).
+- Workbench: 120 to 200ms, ease-out. Public pages: values in §17.3, easing `--ease-out-soft`.
+- `prefers-reduced-motion: reduce`: no Lenis, morphs, repulsion, drift or nonessential
+  transitions; show one still shape per section. Outcomes stay in text and `aria-live`.
+
+---
 
 ## 19. Latency and performance budgets
 
@@ -374,6 +553,8 @@ transitions (`AGENTS.md` §22.7, MDN reference §32).
 (`AGENTS.md` §2.4 rule 19). Targets below are design constraints to be measured once real
 endpoints and load tests exist:
 
+- Public page targets (to measure): 60fps on a mid-range laptop, LCP under 2.5s, 3D chunk loaded
+  after first text paint and never in the workbench bundle.
 - Monitor Core Web Vitals (LCP, INP, CLS) via real runs (`web.dev/articles/vitals`, §32).
 - Route-level code splitting for heavy screens (lineage graph, large tables) (`AGENTS.md` §23.6).
 - TanStack Query caching by typed key; cancel in-flight requests on search/filter change using
@@ -384,6 +565,8 @@ endpoints and load tests exist:
 - Large JSON, SQL, or sample values truncated with expand and copy, never dumped inline
   (`AGENTS.md` §23.3). Memoise only after React Profiler shows a real problem (§23.6).
 
+---
+
 ## 20. Accessibility (mandatory)
 
 - Semantic HTML, labelled inputs, visible keyboard focus, full keyboard operation, sufficient
@@ -393,7 +576,10 @@ endpoints and load tests exist:
 - Modal dialogs: outside content inert, Tab/Shift+Tab contained (WAI-ARIA APG dialog-modal, §32).
 - Command palette / comboboxes: input + popup listbox pattern (WAI-ARIA APG combobox, §32).
 - Reduced motion: `prefers-reduced-motion` respected for all nonessential transitions (§18).
+- The particle canvas is `aria-hidden`, takes no focus, and all text stays in the DOM.
 - Status never colour-only; every state paired with shape + text label.
+
+---
 
 ## 21. Responsive behaviour
 
@@ -402,7 +588,10 @@ endpoints and load tests exist:
   raw/meaning layers remain legible (`AGENTS.md` §22.5).
 - **390px:** read-only usable, no broken layout (`AGENTS.md` §22.5); stack Decode layers and
   evidence panel without hiding evidence; no horizontal overflow on tables (scroll container).
+- Public pages: two columns become stacked; 6,000 particles on small or weak devices.
 - Capture screenshots at all three widths in every state during visual QA (§28).
+
+---
 
 ## 22. Component architecture
 
@@ -415,6 +604,8 @@ endpoints and load tests exist:
   tables use the Data Table component; dialogs use Dialog — all restyled.
 - Feature-specific UI stays inside its feature folder (`AGENTS.md` §9).
 
+---
+
 ## 23. Directory structure
 
 From `AGENTS.md` §5 and `WORKFLOW.md` Phase 2–5 (target; most files are 0-byte placeholders today):
@@ -424,7 +615,10 @@ frontend/
   index.html  package.json  package-lock.json  vite.config.ts  tsconfig.json
   .gitignore
   src/
-    main.tsx  index.css                 # index.css = single token source (§8)
+    main.tsx  index.css                 # imports styles/
+    styles/       theme.css  variables.css  tokens.json
+    marketing/    Landing.tsx  sections/  motion/{lenis,useScrollMorph}
+    three/        Scene.tsx  createMorph.ts  shapes.ts  AmbientField.tsx  Poster.tsx
     app/          router.tsx  ProtectedRoute.tsx  providers.tsx  shell/{Rail,ContextBar,CommandPalette}
     api/          generated/           # generated only, never hand-edited
     lib/          apiClient.ts         # thin wrapper: base URL, auth header, error-shape parsing
@@ -440,6 +634,8 @@ frontend/
   another feature's internals (`AGENTS.md` §9).
 - Remove Vite template leftovers (`src/App.tsx`, `App.css`, unused `assets/`) in Phase 2
   (`AGENTS.md` §9, `WORKFLOW.md:394`).
+
+---
 
 ## 24. API and server-state integration
 
@@ -461,6 +657,8 @@ frontend/
   responses** typed by generated types; never invent response shapes (`AGENTS.md` §23.1 step 5).
   Today only `/api/v1/health` exists, so no feature fixture can be captured yet.
 
+---
+
 ## 25. State matrix (every data view, in order)
 
 1. **Loading:** skeleton shaped like the real content, not a generic spinner (`AGENTS.md` §22.7).
@@ -475,6 +673,8 @@ frontend/
 
 No blank screens, no uncaught promise rejections (`AGENTS.md` §9).
 
+---
+
 ## 26. Security and privacy
 
 - No secrets or API keys in frontend code or `VITE_*` variables; only public configuration there
@@ -488,6 +688,8 @@ No blank screens, no uncaught promise rejections (`AGENTS.md` §9).
 - All non-health routes require authentication; protected routes redirect to sign-in
   (`AGENTS.md` §7.6, `WORKFLOW.md:386`).
 
+---
+
 ## 27. Testing strategy (`PLANNED`)
 
 - **Vitest** for logic and components; **Playwright** for flows; **`@axe-core/playwright`** for
@@ -498,13 +700,16 @@ No blank screens, no uncaught promise rejections (`AGENTS.md` §9).
   `cd frontend && npm run lint && npm run build && npx vitest run`;
   `cd frontend && npx playwright test`. **NOT RUN** — dependencies absent.
 
+---
+
 ## 28. Visual QA and screenshot checklist
 
 Per `AGENTS.md` §23.2, for every screen before reporting done:
 1. Start the app against seeded data.
 2. Capture screenshots at **1440, 1024, and 390** widths in loading, empty, error, success, and
    large-data states.
-3. Critique against §6 (including the "remove one decorative element" mirror test).
+3. Public pages: check the reduced-motion and no-GPU poster paths, and compare each scroll section
+   with the reference. Then critique against §6 (including the "remove one decorative element" mirror test).
 4. Check 4px alignment, radii by hierarchy, monospace restricted to raw data, no colour-only
    meaning, tabular numbers in tables, prose under 80 chars.
 5. Keyboard-only pass: reach and operate every control; visible focus; sensible focus return.
@@ -513,11 +718,13 @@ Per `AGENTS.md` §23.2, for every screen before reporting done:
 8. Reduced-motion run confirming nothing essential depends on animation.
 - If no browser is available, report `NOT RUN: no browser available` and ask for human review.
 
+---
+
 ## 29. Roadmap by existing project phase
 
 **Current phase: 0** (`WORKFLOW.md` §14). Do not start Phase 2 until Phase 0 is marked complete.
 
-- **Phase 2** (`WORKFLOW.md:376-394`, tasks 2.1–2.11): tokens in `src/index.css` (§8), `generate:client`
+- **Phase 2** (`WORKFLOW.md:376-394`, tasks 2.1–2.11): tokens in `src/styles/` (§8), `generate:client`
   script + `make client`, generated client, `apiClient.ts`, router + `ProtectedRoute`, shell
   (`Rail`, `ContextBar`, `CommandPalette`), `useJobPolling`, Add data + Profile screens, all-view
   states, Playwright upload→profile flow + axe; remove Vite template leftovers.
@@ -534,6 +741,12 @@ For each new screen: 8-line screen brief → design plan with ASCII wireframe an
 approval → real/seeded data → states → keyboard pass → tests → visual QA (§28) → report
 (`AGENTS.md` §23.1).
 
+**Public landing page** (independent of backend endpoints; needs dependency approval): 1) tokens,
+fonts, nav, layout with static poster; 2) two shapes and one morph; 3) all shapes, Lenis,
+ScrollTrigger, preloader; 4) mouse, velocity, ambient field, fallbacks.
+
+---
+
 ## 30. Acceptance criteria
 
 - `tsc` strict clean; no `any`, no unjustified `@ts-ignore`, no non-null assertions (`AGENTS.md` §9).
@@ -544,11 +757,16 @@ approval → real/seeded data → states → keyboard pass → tests → visual 
 - Playwright e2e walks the demo path; Vitest covers logic/components (`AGENTS.md` §23.1).
 - No hardcoded hex/font/spacing outside tokens; monospace restricted to raw data; every status
   paired with shape + text; every screen passes the §6 anti-slop checklist.
+- Public page: all §17.2 sections work, with reduced-motion and no-GPU fallbacks; no third-party
+  brand assets, copy or photos.
 - No fake data, fake progress, invented metrics, secrets, or raw customer values in UI/code.
+
+---
 
 ## 31. Decisions required, assumptions and unverified items
 
 **`DECISION REQUIRED`**
+0. **Record D36** (§0) and update `AGENTS.md` §22; confirm the PPNeueMontreal licence.
 1. **Tailwind v4** (`4.3.5`) CSS-first theme integration with shadcn/ui restyling.
 2. **Virtualisation library:** `@tanstack/react-virtual` not approved; needed only for >200-row tables.
 3. **Router package/API:** `react-router 8.5.5` not installed/approved as a specific version.
@@ -567,6 +785,11 @@ must be re-verified against installed versions before use (`AGENTS.md` §13.2, D
 architecture/security ADRs (`WORKFLOW.md` §1.1 reports zero-byte uploads); generated TS client;
 feature endpoints and fixtures; measured performance budgets; site-specific design references
 (§4); any Phase 2+ UI implementation.
+
+The particle module (§17.4) type-checks against `three` 0.186 but has not been run on a GPU.
+Motion values are Unearth's starting values, not measurements of the reference.
+
+---
 
 ## 32. Research references and URLs
 
@@ -591,3 +814,538 @@ All fetched 2026-12-24 (npm registry metadata via `npm view` / `npm pack --dry-r
 `unearth-decisions.md` D1–D35, §4, §11; `README.md`;
 `frontend/package.json`; `frontend/src/index.css`; `contracts/openapi.json`;
 `.github/workflows/ci-frontend.yml`; `Makefile`; `scripts/check_structure.py`.
+
+### 3D and motion resources
+
+### Which repo to use
+
+| Rank | Repo | Best for | Gaps | Licence |
+|:---:|---|---|---|---|
+| 1 | [tsl-morphing-particles](https://github.com/chrismaldona2/tsl-morphing-particles) | Closest match: React Three Fiber, TSL, WebGPU, instanced meshes, surface sampling, curl noise | No scroll wiring found | None found: study only, or ask the author |
+| 2 | [particle-morph](https://github.com/mmdalipour/particle-morph) | Multi-stage morph and dispersal structure | Uses points, not instanced shards; older three and fiber 8 | MIT (stated in README) |
+| 3 | [Point cloud morphing](https://github.com/kshitij978/Three.js-Point-cloud-morphing-effect) | Smallest example to learn surface sampling and GSAP morphs | Points only; no React | MIT |
+
+Plan: build on §17.4, read repo 1 for technique, and copy code only from the MIT ones, keeping their copyright notices.
+
+### Learning and inspiration
+
+- [Three.js Journey: particles morphing shader](https://threejs-journey.com/lessons/particles-morphing-shader): the core shader technique.
+- [Particle morphing showcase](https://discourse.threejs.org/t/advanced-3d-effects-particle-morphing/88359): scroll morphing and hover dispersal.
+- [Ingrassia Daniel](https://www.awwwards.com/inspiration/scroll-driven-particle-morphing-ingrassia-daniel-portfolio): scroll-velocity transitions.
+- [Everstride](https://www.awwwards.com/inspiration/3d-particle-object-on-scroll-animation-everstride): camera choreography.
+
+- Style reference: `DESIGN.md` (from `https://dala.craftedbygc.com`): tokens and layout rhythm only.
+
+---
+
+## Appendix: token files
+
+Copy each block into `frontend/src/styles/`.
+
+### theme.css
+
+```css
+@theme {
+  /* Colors */
+  --color-void: #000000;
+  --color-bone-white: #ffffff;
+  --color-ash-gray: #9a9a9a;
+  --color-silver-mist: #bdbdbd;
+  --color-electric-iris: #8052ff;
+  --color-saffron-spark: #ffb829;
+  --color-deep-verdant: #15846e;
+
+  /* Typography */
+  --font-ppneuemontreal: 'PPNeueMontreal', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Typography — Scale */
+  --text-caption: 12px;
+  --leading-caption: 1.5;
+  --text-nav-label: 14px;
+  --leading-nav-label: 1.2;
+  --tracking-nav-label: 0.35px;
+  --text-body: 18px;
+  --leading-body: 1.5;
+  --text-heading-2xs: 24px;
+  --leading-heading-2xs: 1.25;
+  --tracking-heading-2xs: -0.48px;
+  --text-heading-xs: 27px;
+  --leading-heading-xs: 1;
+  --text-subheading: 36px;
+  --leading-subheading: 1.2;
+  --text-heading-sm: 42px;
+  --leading-heading-sm: 1.2;
+  --tracking-heading-sm: -1.68px;
+  --text-heading: 48px;
+  --leading-heading: 1.1;
+  --tracking-heading: -1.68px;
+  --text-heading-lg: 78px;
+  --leading-heading-lg: 1.1;
+  --tracking-heading-lg: -3.12px;
+  --text-display: 113px;
+  --leading-display: 1.1;
+  --tracking-display: -4.52px;
+
+  /* Spacing */
+  --spacing-6: 6px;
+  --spacing-12: 12px;
+  --spacing-18: 18px;
+  --spacing-24: 24px;
+  --spacing-30: 30px;
+  --spacing-36: 36px;
+  --spacing-60: 60px;
+  --spacing-96: 96px;
+  --spacing-120: 120px;
+
+  /* Border Radius */
+  --radius-3xl: 24px;
+  --radius-full: 9999px;
+}
+```
+
+### variables.css
+
+```css
+:root {
+  /* Colors */
+  --color-void: #000000;
+  --color-bone-white: #ffffff;
+  --color-ash-gray: #9a9a9a;
+  --color-silver-mist: #bdbdbd;
+  --color-electric-iris: #8052ff;
+  --color-saffron-spark: #ffb829;
+  --color-deep-verdant: #15846e;
+
+  /* Typography — Font Families */
+  --font-ppneuemontreal: 'PPNeueMontreal', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Typography — Scale */
+  --text-caption: 12px;
+  --leading-caption: 1.5;
+  --text-nav-label: 14px;
+  --leading-nav-label: 1.2;
+  --tracking-nav-label: 0.35px;
+  --text-body: 18px;
+  --leading-body: 1.5;
+  --text-heading-2xs: 24px;
+  --leading-heading-2xs: 1.25;
+  --tracking-heading-2xs: -0.48px;
+  --text-heading-xs: 27px;
+  --leading-heading-xs: 1;
+  --text-subheading: 36px;
+  --leading-subheading: 1.2;
+  --text-heading-sm: 42px;
+  --leading-heading-sm: 1.2;
+  --tracking-heading-sm: -1.68px;
+  --text-heading: 48px;
+  --leading-heading: 1.1;
+  --tracking-heading: -1.68px;
+  --text-heading-lg: 78px;
+  --leading-heading-lg: 1.1;
+  --tracking-heading-lg: -3.12px;
+  --text-display: 113px;
+  --leading-display: 1.1;
+  --tracking-display: -4.52px;
+
+  /* Typography — Weights */
+  --font-weight-extralight: 200;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Spacing */
+  --spacing-unit: 6px;
+  --spacing-6: 6px;
+  --spacing-12: 12px;
+  --spacing-18: 18px;
+  --spacing-24: 24px;
+  --spacing-30: 30px;
+  --spacing-36: 36px;
+  --spacing-60: 60px;
+  --spacing-96: 96px;
+  --spacing-120: 120px;
+
+  /* Layout */
+  --page-max-width: 1280px;
+  --section-gap: 60-120px;
+  --card-padding: 24-38px;
+  --element-gap: 6-18px;
+
+  /* Border Radius */
+  --radius-3xl: 24px;
+  --radius-full: 9999px;
+
+  /* Named Radii */
+  --radius-nav: 24px;
+  --radius-tags: 9999px;
+  --radius-cards: 24px;
+  --radius-buttons: 24px;
+
+  /* Surfaces */
+  --surface-void-canvas: #000000;
+  --surface-deep-verdant-tint: #15846e;
+  --surface-electric-iris: #8052ff;
+}
+```
+
+### tokens.json
+
+```json
+{
+  "color": {
+    "void": {
+      "$value": "#000000",
+      "$type": "color",
+      "$description": "Void — Page canvas, section backgrounds, negative space — pure black is the dominant surface, not dark gray, creating the void that lets chromatic accents float"
+    },
+    "bone-white": {
+      "$value": "#ffffff",
+      "$type": "color",
+      "$description": "Bone White — Headlines, body text, icon fills, nav active state — the only typographic color, carrying maximum hierarchy on black"
+    },
+    "ash-gray": {
+      "$value": "#9a9a9a",
+      "$type": "color",
+      "$description": "Ash Gray — Muted nav text, ghost link color, secondary labels — recedes behind primary text without going invisible"
+    },
+    "silver-mist": {
+      "$value": "#bdbdbd",
+      "$type": "color",
+      "$description": "Silver Mist — Tertiary body text, caption-level information — the quietest readable gray, for supporting context"
+    },
+    "electric-iris": {
+      "$value": "#8052ff",
+      "$type": "color",
+      "$description": "Electric Iris — Primary action buttons, logo mark, brand accents — the single saturated violet that signals interactivity and brand identity against the black void"
+    },
+    "saffron-spark": {
+      "$value": "#ffb829",
+      "$type": "color",
+      "$description": "Saffron Spark — Highlight emphasis text, accent links, attention punctuation — warm yellow against violet creates the brand's chromatic tension"
+    },
+    "deep-verdant": {
+      "$value": "#15846e",
+      "$type": "color",
+      "$description": "Deep Verdant — Secondary surface tint, logo gradient stop — appears as the deeper end of the brand gradient and in subtle accent washes"
+    }
+  },
+  "font": {
+    "ppneuemontreal": {
+      "$value": "PPNeueMontreal",
+      "$type": "fontFamily",
+      "$description": "Single typeface across all UI contexts. Display sizes (78–113px) carry headlines at weight 400 with -0.04em tracking — the same weight as body text but massive scale creates hierarchy. Weight 200 (ultra-light) is reserved for 18px body copy, a signature choice: most AI/SaaS sites use 400 for body, but Dala strips weight to make paragraphs feel airy and non-aggressive. Weight 600 at 14px with 0.025em tracking and uppercase serves nav and small labels. The number 400 doing both 113px display and 15px body is unusual — it means the brand trusts scale, not weight, for hierarchy."
+    }
+  },
+  "typography": {
+    "xs": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "12px",
+        "fontWeight": 400,
+        "lineHeight": 1.5,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step xs at 12px"
+    },
+    "xs-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "12px",
+        "fontWeight": 600,
+        "lineHeight": 1,
+        "letterSpacing": "0.025em"
+      },
+      "$type": "typography",
+      "$description": "Typography step xs-2 at 12px"
+    },
+    "xs-3": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "12px",
+        "fontWeight": 600,
+        "lineHeight": 1.2,
+        "letterSpacing": "0.05em"
+      },
+      "$type": "typography",
+      "$description": "Typography step xs-3 at 12px"
+    },
+    "xs-4": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "12px",
+        "fontWeight": 400,
+        "lineHeight": 1.3,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step xs-4 at 12px"
+    },
+    "xs-5": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "12px",
+        "fontWeight": 600,
+        "lineHeight": 1.2,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step xs-5 at 12px"
+    },
+    "sm": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "14px",
+        "fontWeight": 600,
+        "lineHeight": 1.2,
+        "letterSpacing": "0.025em"
+      },
+      "$type": "typography",
+      "$description": "Typography step sm at 14px"
+    },
+    "sm-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "14px",
+        "fontWeight": 600,
+        "lineHeight": 0.81,
+        "letterSpacing": "0.021em"
+      },
+      "$type": "typography",
+      "$description": "Typography step sm-2 at 14px"
+    },
+    "base": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "15px",
+        "fontWeight": 400,
+        "lineHeight": 1.5,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step base at 15px"
+    },
+    "base-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "15px",
+        "fontWeight": 600,
+        "lineHeight": 1.5,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step base-2 at 15px"
+    },
+    "lg": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "18px",
+        "fontWeight": 200,
+        "lineHeight": 1.5,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step lg at 18px"
+    },
+    "lg-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "18px",
+        "fontWeight": 400,
+        "lineHeight": 1.5,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step lg-2 at 18px"
+    },
+    "2xl": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "24px",
+        "fontWeight": 700,
+        "lineHeight": 1.5,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 2xl at 24px"
+    },
+    "2xl-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "24px",
+        "fontWeight": 400,
+        "lineHeight": 1.25,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 2xl-2 at 24px"
+    },
+    "2xl-3": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "27px",
+        "fontWeight": 400,
+        "lineHeight": 1,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 2xl-3 at 27px"
+    },
+    "4xl": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "36px",
+        "fontWeight": 400,
+        "lineHeight": 1.2,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 4xl at 36px"
+    },
+    "4xl-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "42px",
+        "fontWeight": 400,
+        "lineHeight": 1.2,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 4xl-2 at 42px"
+    },
+    "5xl": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "48px",
+        "fontWeight": 400,
+        "lineHeight": 1.1,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 5xl at 48px"
+    },
+    "5xl-2": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "78px",
+        "fontWeight": 400,
+        "lineHeight": 1.1,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 5xl-2 at 78px"
+    },
+    "5xl-3": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "78px",
+        "fontWeight": 400,
+        "lineHeight": 0.9,
+        "letterSpacing": "0em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 5xl-3 at 78px"
+    },
+    "5xl-4": {
+      "$value": {
+        "fontFamily": "PPNeueMontreal",
+        "fontSize": "113px",
+        "fontWeight": 400,
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.04em"
+      },
+      "$type": "typography",
+      "$description": "Typography step 5xl-4 at 113px"
+    }
+  },
+  "spacing": {
+    "6": {
+      "$value": "6px",
+      "$type": "dimension",
+      "$description": "Spacing 6px"
+    },
+    "12": {
+      "$value": "12px",
+      "$type": "dimension",
+      "$description": "Spacing 12px"
+    },
+    "18": {
+      "$value": "18px",
+      "$type": "dimension",
+      "$description": "Spacing 18px"
+    },
+    "24": {
+      "$value": "24px",
+      "$type": "dimension",
+      "$description": "Spacing 24px"
+    },
+    "30": {
+      "$value": "30px",
+      "$type": "dimension",
+      "$description": "Spacing 30px"
+    },
+    "36": {
+      "$value": "36px",
+      "$type": "dimension",
+      "$description": "Spacing 36px"
+    },
+    "60": {
+      "$value": "60px",
+      "$type": "dimension",
+      "$description": "Spacing 60px"
+    },
+    "96": {
+      "$value": "96px",
+      "$type": "dimension",
+      "$description": "Spacing 96px"
+    },
+    "120": {
+      "$value": "120px",
+      "$type": "dimension",
+      "$description": "Spacing 120px"
+    },
+    "unit": {
+      "$value": "6px",
+      "$type": "dimension",
+      "$description": "Base spacing unit"
+    }
+  },
+  "radius": {
+    "3xl": {
+      "$value": "24px",
+      "$type": "dimension",
+      "$description": "Border radius 3xl"
+    },
+    "full": {
+      "$value": "9999px",
+      "$type": "dimension",
+      "$description": "Border radius full"
+    }
+  },
+  "surface": {
+    "void-canvas": {
+      "$value": "#000000",
+      "$type": "color",
+      "$description": "Surface level 0: Full-page background, all section backgrounds, the base void"
+    },
+    "deep-verdant-tint": {
+      "$value": "#15846e",
+      "$type": "color",
+      "$description": "Surface level 1: Subtle accent surface for brand gradient and logo depth"
+    },
+    "electric-iris": {
+      "$value": "#8052ff",
+      "$type": "color",
+      "$description": "Surface level 2: Highest surface — filled buttons, active interactive elements only"
+    }
+  },
+  "$extensions": {
+    "com.refero.extraction": {
+      "url": "https://dala.craftedbygc.com",
+      "siteName": "Your workplace has the answer. Just ask Dala for it.",
+      "extractedAt": "2026-07-03T02:42:43.049Z",
+      "variant": "extended"
+    }
+  }
+}
+```
