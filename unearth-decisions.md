@@ -21,7 +21,7 @@
 | D9 | Demo data and ML labels | Pagila + Chinook (real, held-out) and a synthetic generator (training) |
 | D10 | Semantic types | Fixed 25-label taxonomy (Section 7) |
 | D11 | Numbers and formulas | Starting values with a fixed procedure to tune them (Section 8) |
-| D12 | LLM usage | LiteLLM; local model by default in dev; stats-only masking by default |
+| D12 | LLM usage | LiteLLM; local model by default in dev; LLM input governed by D35a |
 | D13 | Tools and policy | Four template families, default deny (Section 9); OpenFGA deferred by D30 |
 | D14 | Repo state | Phase 0 starts with an inspection task (Section 10) |
 | D15 | Frontend design | §22 direction approved; signature + subtle craft motion; Schibsted Grotesk + Spline Sans Mono; `frontend/README.md` designation superseded by D34 |
@@ -44,6 +44,7 @@
 | D32 | Runtime security and audit | **accepted** (Section 2): signed expiring status manifest with replay protection, fail closed; masking inside `mcp_runtime`; CSV tools hosted by Unearth; Ed25519 with `key_id`; bounded durable audit buffer |
 | D33 | Supply-chain pinning | **accepted** (Section 2): exact `litellm` pin, never `1.82.7`/`1.82.8`; hashed lockfiles; `uv sync --locked` and `npm ci` in CI; no release younger than 14 days unless security fix |
 | D34 | Root `frontend.md` authority | **accepted** (Section 10): root `frontend.md` supersedes `frontend/README.md` (D15); keep old file until owner asks to delete it |
+| D35 | LLM input, audit scope, SQL validation, Markdown cleanup | **accepted** (Section 10): stats-only LLM default with audited opt-in masked samples; audit every customer-derived response plus tool calls/approvals/policy changes (metadata only); `sqlglot` validation of all tool SQL at compile time and before execution, including `mcp_runtime`; delete the four listed Markdown files |
 
 ---
 
@@ -324,7 +325,7 @@ These are **starting values**. Each is tuned only through the stated procedure, 
 
 **D12 — LLM.**
 - All calls go through the gateway (LiteLLM). **Model names are configuration only.** Development default: a small local model served through Ollama (no paid API required); a hosted model can be selected by environment variable. The agent must not hard-code a model name.
-- **Masking default is "stats-only":** the LLM receives column names, types, statistics and at most 5 **masked** sample values for non-PII columns; PII columns contribute no values. The gateway accepts only `MaskedPayload` (D12).
+- **LLM input (D35a, specified in `AGENTS.md` §7.4):** stats-only by default (no sample values); masked samples are off by default, enabled per source, at most five masked values per non-PII column, and audited. The gateway accepts only `MaskedPayload` (D12).
 - Timeouts 30 s, 2 retries with jittered backoff, circuit breaker, cache keyed by input fingerprint, temperature 0 for deterministic tasks.
 - Tests never call a live model; recorded realistic responses are used at the gateway boundary.
 
@@ -334,7 +335,7 @@ These are **starting values**. Each is tuned only through the stated procedure, 
 3. `aggregate` — `count/sum/avg/min/max` grouped by at most one allow-listed dimension.
 4. `time_series` — one measure bucketed with a fixed set of date-truncation units.
 
-Rules: parameters bound only; joins only along **confirmed** relationships and at most one hop; statement timeout 5 s; row cap 1,000; `SELECT` only; validator rejects everything else with `UNSAFE_SQL_REJECTED`. Every tool version is immutable once approved.
+Rules: parameters bound only; joins only along **confirmed** relationships and at most one hop; statement timeout 5 s; row cap 1,000; `SELECT` only; tool SQL validation follows `AGENTS.md` §7.3 (D35c) and rejects everything else with `UNSAFE_SQL_REJECTED`. Every tool version is immutable once approved.
 **Policy (compiled rules, D30):** default deny; role × object permissions compiled into the signed contract bundle (D22) behind `PolicyEngine`; column decisions are `allow | mask | deny`; masking functions: `redact`, `last4`, `hash_prefix`, `null`; masking is applied inside `mcp_runtime` (D32). The permission tester runs these probes every time: cross-tenant request, forbidden column via parameter, prompt-injection text in a filter value, forged tenant id.
 
 ---
@@ -375,6 +376,15 @@ Decision: root `frontend.md` supersedes `frontend/README.md` (D15). Keep `fronte
 Alternatives considered: deleting `frontend/README.md` immediately (not chosen).
 Consequences: `frontend.md` remains tracked; its deletion is a separate owner-directed task.
 
+**D35 — LLM input, audit scope, SQL validation, and Markdown cleanup (owner rulings).**
+Status: accepted. Date: 2026-12-27. Operational specifications live once in `AGENTS.md` §7.4, §7.6, and §7.3.
+a. **LLM input (§7.4):** samples are off by default (stats-only), enabled per source, at most five masked values per non-PII column, and audited (metadata only). Amends the D12 masking wording.
+b. **Audit (§7.6):** record every request that returns customer-derived data, every tool call, every approval, and every policy change; store metadata only, never values.
+c. **SQL (§7.3):** validate all tool SQL, fixed templates included, with `sqlglot` at compile time and again before execution; profiling queries use a read-only role, dialect-quoted identifiers, and bound values. `mcp_runtime` validates with the same rules before execution using allow-lists from the signed bundle, with no `app.modules` import and no metadata DB access.
+d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README.md`, `contracts/README.md`, `backend/ml/README.md`, and `backend/ml/datasets/sources.md` (the generated-contract note moves into `README.md`; the two `backend/ml` files are empty).
+
+> **D35 note:** `frontend/README.md` was deleted under D35 at the owner's request; root `frontend.md` (D34) is the sole frontend specification. Historical D15/D34 text and change-log rows are retained as written.
+
 ---
 
 ## Change log
@@ -388,3 +398,4 @@ Consequences: `frontend.md` remains tracked; its deletion is a separate owner-di
 | 2026-12-27 | D16–D20 accepted for choices already followed by the documents; D21–D23 proposed, with owner confirmation required before the first task that depends on each | human + opencode |
 | 2026-12-27 | Aligned the four root documents: numbered decision references replace historical numbering, task 0.1 verifies required content, dataset licences recorded in Section 6 | opencode |
 | 2026-12-27 | D16–D22 accepted (D21/D22 for D30/D32); owner technology rulings D25–D34 recorded (Procrastinate/PostgreSQL, no Redis, SeaweedFS, `@hey-api/openapi-ts@0.99.0` + TS `~6.0.2`, oxlint, `@xyflow/react` + `@dagrejs/dagre`, compiled rules, runtime security, supply chain, root `frontend.md` authority); D6 superseded by D25; D13/D24 amended by D30/D28; D15 designation superseded by D34 | human + opencode |
+| 2026-12-27 | D35 — owner rulings on LLM input (stats-only default, audited per-source opt-in masked samples), audit scope (metadata only), `sqlglot` validation of all tool SQL at compile time and before execution including `mcp_runtime`, and deletion of the four listed Markdown files; D12 masking wording amended; `.vs/` ignored; `README.md` uses `uv sync --locked` and `npm ci` | human + opencode |
