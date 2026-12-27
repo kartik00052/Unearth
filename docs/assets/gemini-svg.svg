@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="100%" height="280" role="img" aria-label="Unearth — Semantic Discovery and Governance Platform for AI Agents">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E1514" />
+      <stop offset="55%" stop-color="#141F1D" />
+      <stop offset="100%" stop-color="#0E1514" />
+    </linearGradient>
+    <linearGradient id="scan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0B7A63" stop-opacity="0" />
+      <stop offset="50%" stop-color="#0B7A63" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#0B7A63" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="panelClip">
+      <rect x="0" y="0" width="1200" height="280" rx="12" />
+    </clipPath>
+    <style>
+      .title { font: 700 58px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #ECEFEA; letter-spacing: -1.5px; }
+      .sub { font: 400 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #9FB0AB; letter-spacing: 0.2px; }
+      .mono { font: 500 12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #566663; }
+      .tag { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #0B7A63; }
+      .scanline { animation: sweep 5.5s ease-in-out infinite; }
+      .strata { animation: pulse 4.2s ease-in-out infinite; }
+      .strata-delay { animation: pulse 4.2s ease-in-out 1.4s infinite; }
+      @keyframes sweep {
+        0% { transform: translateX(-420px); opacity: 0; }
+        15% { opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translateX(1200px); opacity: 0; }
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 0.35; }
+        50% { opacity: 0.9; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .scanline, .strata, .strata-delay { animation: none; opacity: 0.6; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#panelClip)">
+    <rect width="1200" height="280" fill="url(#bg)" />
+    <rect x="0.75" y="0.75" width="1198.5" height="278.5" rx="11.25" fill="none" stroke="#22322F" stroke-width="1.5" />
+
+    
+    <line x1="0" y1="68" x2="1200" y2="68" stroke="#1E2C29" stroke-width="1" />
+    <line x1="0" y1="212" x2="1200" y2="212" stroke="#1E2C29" stroke-width="1" />
+
+    
+    <rect class="scanline" x="0" y="67" width="420" height="2" fill="url(#scan)" />
+
+    
+    <g transform="translate(88, 92)">
+      <rect x="0" y="0" width="6" height="96" rx="2" fill="#0B7A63" />
+      <rect class="strata" x="18" y="8" width="64" height="10" rx="2" fill="#2A3E3A" />
+      <rect class="strata-delay" x="18" y="30" width="44" height="10" rx="2" fill="#34567A" />
+      <rect class="strata" x="18" y="52" width="76" height="10" rx="2" fill="#0B7A63" />
+      <rect class="strata-delay" x="18" y="74" width="32" height="10" rx="2" fill="#566663" />
+    </g>
+
+    
+    <text x="208" y="142" class="title">Unearth</text>
+    <text x="210" y="176" class="sub">Semantic discovery &amp; governance platform for AI agents</text>
+
+    
+    <text x="88" y="248" class="mono">CUST_ST_CD  →  "Customer credit hold flag"  |  evidence: 3 facts</text>
+    <text x="920" y="248" class="tag">PHASE 0 · READ-ONLY BY DESIGN</text>
+  </g>
+</svg>
