@@ -5,7 +5,6 @@
 <p align="center">
   <a href="https://github.com/kartik00052/Unearth/actions/workflows/ci-backend.yml"><img src="https://github.com/kartik00052/Unearth/actions/workflows/ci-backend.yml/badge.svg" alt="Backend CI" /></a>
   <a href="https://github.com/kartik00052/Unearth/actions/workflows/ci-frontend.yml"><img src="https://github.com/kartik00052/Unearth/actions/workflows/ci-frontend.yml/badge.svg" alt="Frontend CI" /></a>
-  <img src="https://img.shields.io/badge/status-Phase%200-0B7A63" alt="Status: Phase 0" />
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12" />
   <img src="https://img.shields.io/badge/Node-22-5FA04E?logo=nodedotjs&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
@@ -19,9 +18,9 @@
   <a href="#why-unearth">Why</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#architecture">Architecture</a> ·
+  <a href="#detailed-system-design">System design</a> ·
   <a href="#safety-model">Safety</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#roadmap">Roadmap</a> ·
   <a href="#documentation">Docs</a>
 </p>
 
@@ -29,8 +28,7 @@
 
 Unearth turns an undocumented legacy database, or a folder of CSV exports, into a **versioned, tested, permissioned semantic contract** for AI agents, and re-validates that contract when the data changes.
 
-> [!IMPORTANT]
-> **Phase 0: foundations.** No pipeline feature is implemented yet. Today the repo holds the design documents, a FastAPI app with a health endpoint, a React + Vite starter, and CI. Unless marked otherwise, everything below describes the **target design**.
+> **Actively in development.** This README presents Unearth's system design.
 
 ## Why Unearth
 
@@ -46,7 +44,7 @@ Unearth turns an undocumented legacy database, or a folder of CSV exports, into 
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/pipeline-flow.svg" alt="Animated target pipeline: connect, profile, infer, review, compile, serve, with a drift loop back to review" width="100%" />
+  <img src="docs/assets/pipeline-flow.svg" alt="Animated pipeline: connect, profile, infer, review, compile, serve, with a drift loop back to review" width="100%" />
 </p>
 
 1. **Connect** a read-only PostgreSQL, MySQL or SQL Server source, or upload CSV / Excel files.
@@ -144,9 +142,88 @@ stateDiagram-v2
 
 </details>
 
+## Detailed system design
+
+The full target design, stage by stage. Decisions are recorded in [`unearth-decisions.md`](unearth-decisions.md).
+
+<details>
+<summary><b>Show the end-to-end design (D1–D35)</b></summary>
+
+```text
+  [ Customer Data Sources ]
+    PostgreSQL / MySQL / MSSQL (Read-Only Role)   OR   CSV / Excel Uploads
+                        |
+                        v
+  +------------------------------------------------------------------------+
+  | 1. SOURCES & INGESTION  (modules/sources)                              |
+  |    - Stream uploads -> SeaweedFS (S3 API via minio Python client)      |
+  |    - Isolated DuckDB per CSV upload (memory/threads capped + GC)       |
+  |    - AES-GCM encrypted DB credentials (core/secrets.py + key_id)       |
+  +------------------------------------------------------------------------+
+                        |  (Enqueued in same DB txn via Procrastinate)
+                        v
+  +------------------------------------------------------------------------+
+  | 2. PROFILING  (modules/profiling, Procrastinate worker)                |
+  |    - Exact stats (counts, nulls, distinct, distributions, keys)        |
+  |    - Value-overlap FK discovery + Presidio/spaCy PII flagging          |
+  +------------------------------------------------------------------------+
+                        |  (Event: SourceProfiled -> platform.outbox_events)
+                        v
+  +------------------------------------------------------------------------+
+  | 3. SEMANTIC INFERENCE CASCADE  (modules/semantics)                     |
+  |    [Rules] -> [PyTorch CPU MLP (calibrated, 25 labels)]                |
+  |            -> [MaskedPayload -> LiteLLM (exact pin)]                   |
+  |            -> [LangGraph: propose -> verify -> score] (ambiguous only) |
+  |    * LLM sees stats only; masked values need audited opt-in (D35a)     |
+  |    * Pending reviews are normal Postgres rows (NOT paused graphs)      |
+  +------------------------------------------------------------------------+
+                        |
+                        v
+  +------------------------------------------------------------------------+
+  | 4. DECODE REVIEW UI  (React 19 + TS ~6.0.2 + oxlint + Vite 8)          |
+  |    - @hey-api/openapi-ts generated client + TanStack Query v5          |
+  |    - Raw layer (Spline Sans Mono) | Meaning (Schibsted Grotesk)        |
+  |    - Keyboard triage: J/K/A/E/X/? + ~180ms approval transition         |
+  +------------------------------------------------------------------------+
+                        |  (Event: SemanticMapApproved)
+                        v
+  +------------------------------------------------------------------------+
+  | 5. TOOLS, POLICY & SIGNING  (modules/tools + modules/policy)           |
+  |    - 4 SELECT-only templates                                           |
+  |    - sqlglot validation at compile time and before execution           |
+  |    - Compiled allow/mask/deny rules (default deny, no OpenFGA)         |
+  |    - Ed25519-signed bundle + expiring status.json -> SeaweedFS         |
+  +------------------------------------------------------------------------+
+           |                                             |
+           v                                             v
++-----------------------------------+   +-----------------------------------+
+| 6. MCP RUNTIME (customer side)    |   | 7. EVALS, DRIFT & LINEAGE         |
+| (backend/mcp_runtime)             |   | (modules/evals, drift, lineage)   |
+| - Polls signed status.json        |   | - Promptfoo evals                 |
+|   (fail closed if expired         |   | - PSI / KS / sentence-transformers|
+|    or revoked)                    |   | - NetworkX impact analysis        |
+| - Masks inside mcp_runtime        |   | - Drifted tools marked "unsafe"   |
+| - SQL tools: customer RO replica  |   |   and status.json updated         |
+| - CSV tools: hosted by Unearth    |   | - UI: @xyflow/react +             |
+| - Bounded durable audit buffer    |   |   @dagrejs/dagre                  |
++-----------------------------------+   +-----------------------------------+
+
+  CROSS-CUTTING (modular monolith: no Redis, no MinIO server, no OpenFGA)
+  - Metadata + queue : PostgreSQL 17 (schema per module, RLS, outbox,
+                       Procrastinate jobs)
+  - Object store     : SeaweedFS 4.59 (S3 API, `weed mini` locally)
+  - Auth and secrets : argon2id, JWT/refresh, API keys; AES-GCM,
+                       Ed25519 with key_id
+  - Audit            : metadata only, never values (D35b)
+  - Supply chain     : uv sync --locked, npm ci, hashed lockfiles,
+                       14-day rule (D33)
+```
+
+</details>
+
 ## Safety model
 
-| Guarantee (design) | How it is enforced |
+| Guarantee | How it is enforced |
 |---|---|
 | Source access is read-only | Dedicated read-only role, statement timeouts, row limits |
 | Only safe SQL runs | `sqlglot` validation at compile time and again before execution |
@@ -165,8 +242,6 @@ stateDiagram-v2
 | Privacy and policy | Presidio, `sqlglot`, compiled policy rules, Ed25519 |
 | Frontend | React, TypeScript, Vite, TanStack Query, Tailwind, shadcn/ui, React Flow |
 | Supply chain | Locked installs; new releases must be 14 days old unless they fix security issues |
-
-This is the chosen stack; many of these are not installed yet.
 
 ## Quick start
 
@@ -195,7 +270,7 @@ npm ci
 npm run dev
 ```
 
-PostgreSQL and SeaweedFS are not needed for the health endpoint. `docker-compose.yml` is still an empty placeholder. When you configure settings, copy `.env.example` to `.env` in the repo root, and never commit it.
+PostgreSQL and SeaweedFS are not needed for the health endpoint. When you configure settings, copy `.env.example` to `.env` in the repo root, and never commit it.
 
 ### Developer commands
 
@@ -223,34 +298,17 @@ Unearth/
 ├── docs/assets/        # README graphics
 ├── scripts/            # structure checks
 ├── AGENTS.md           # rules for contributors and coding agents
-├── WORKFLOW.md         # build plan and status
+├── WORKFLOW.md         # build plan
 ├── frontend.md         # frontend specification
 └── unearth-decisions.md
 ```
-
-`backend/app/` still uses a layered layout with many placeholder files. The accepted target is `app/modules/<module>/`.
-
-## Roadmap
-
-| Phase | Focus | Status |
-|:---:|---|---|
-| 0 | Foundations | 🟡 In progress |
-| 1 | Data in: connect, upload, profile | ⚪ Planned |
-| 2 | First screens | ⚪ Planned |
-| 3 | Meaning inference and review | ⚪ Planned |
-| 4 | Tools, policy, MCP | ⚪ Planned |
-| 5 | Evals, drift, lineage | ⚪ Planned |
-| 6 | Production readiness | ⚪ Planned |
-| 7 | Modular monolith to microservices | ⚪ Planned |
-
-Live status is in [`WORKFLOW.md`](WORKFLOW.md), Section 14.
 
 ## Documentation
 
 | Read this | For |
 |---|---|
 | [Documentation site](https://kartik00052.github.io/Unearth/) | Overview |
-| [`WORKFLOW.md`](WORKFLOW.md) | Phases, tasks, current status, known issues |
+| [`WORKFLOW.md`](WORKFLOW.md) | Build plan and tasks |
 | [`unearth-decisions.md`](unearth-decisions.md) | Architecture decisions and data model |
 | [`AGENTS.md`](AGENTS.md) | Engineering rules and domain glossary |
 | [`frontend.md`](frontend.md) | UI specification |
@@ -258,9 +316,5 @@ Live status is in [`WORKFLOW.md`](WORKFLOW.md), Section 14.
 ## Contributing
 
 Read [`AGENTS.md`](AGENTS.md) first, pick a task from [`WORKFLOW.md`](WORKFLOW.md), keep the change small, add tests, and run the checks above before opening a pull request.
-
-## License
-
-No license file has been added yet, so reuse rights are not granted.
 
 <p align="center"><a href="#why-unearth">⬆ Back to top</a></p>
