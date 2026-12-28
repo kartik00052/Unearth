@@ -2,9 +2,6 @@
 
 **Turn an undocumented legacy database — or a folder of CSV exports — into a versioned, tested, permissioned semantic contract for AI agents, and re-validate that contract when the data changes.**
 
-!!! warning "Implementation status: Phase 0 (foundations)"
-    Unearth is actively in development. The [roadmap and phase status](reference/roadmap.md) track what is built. Everything in the [pipeline guides](guides/sources-ingestion.md) and the frontend design pages describes the **target design** for Phases 1–6 unless explicitly marked as implemented.
-
 ---
 
 ## What Unearth is
