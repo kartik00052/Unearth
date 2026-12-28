@@ -14,7 +14,7 @@ Add to `unearth-decisions.md`, then update `AGENTS.md` §22, or coding agents wi
 
 > **D36, visual system.** `frontend.md` replaces D15's palette and fonts and `AGENTS.md` §22 visual
 > rules: dark theme, uppercase labels, scroll-driven 3D particles and gradients inside the particle
-> scene and logo are allowed. Particles appear on public pages only. §22's usability, copy and
+> scene and logo are allowed. Particles appear on every page: full strength on public pages, a calm reactive field in the workbench (§17.7). §22's usability, copy and
 > accessibility rules still apply.
 
 Until then, where `AGENTS.md` §22 visual rules and this file differ, D36 is pending: ask the owner.
@@ -49,9 +49,10 @@ Until then, where `AGENTS.md` §22 visual rules and this file differ, D36 is pen
 - **Design thesis:** Unearth is an evidence-driven review tool for experts, never a
   generic SaaS dashboard, or AI chat window (`AGENTS.md` §22.1).
 - **Two surfaces:** public pages (`/`, `/login`) carry the 3D constellation experience; the
-  workbench (`/app/*`) uses the same tokens with no particles or smooth scroll.
+  workbench (`/app/*`) keeps a dim, reactive particle field and responsive motion (§17.7), without
+  smooth scroll or scroll-driven morphing.
 - **Differentiation test:** if a screenshot could belong to any other SaaS app, it fails
-  `AGENTS.md` §22.2. Design boldness is spent on the public pages and Decode; every other workbench screen stays disciplined,
+  `AGENTS.md` §22.2. Design boldness is spent on the public pages and Decode; every other workbench screen moves in response to data and user actions while staying readable,
   dense, and quiet.
 
 ---
@@ -379,7 +380,7 @@ Reports:   [editorial live preview, <80ch measure]            [Export PDF] [Expo
 - Optimistic approval only where reversible, with rollback and audit record (`AGENTS.md` §7.6); focus returns to a
   sensible place after each action (`AGENTS.md` §23.1 step 7).
 - **Signature moment:** on approval, the raw identifier resolves into its plain-language meaning
-  via a short text transition (cross-fade + width settle, ~180ms). Everything else stays still
+  via a short text transition (cross-fade + width settle, ~180ms), with one matching particle pulse (§17.7)
   (`AGENTS.md` §22.7).
 
 ---
@@ -396,12 +397,9 @@ Reports:   [editorial live preview, <80ch measure]            [Export PDF] [Expo
 
 ## 17. Motion and 3D specification
 
-Two levels. **Public pages:** scroll-driven 3D constellation (below). **Workbench:** quiet motion
-only, 120 to 200ms ease-out: the 180ms Decode approval cross-fade, shaped skeletons, panel
-open/close, row expand, toast, real upload progress. No scroll reveals or particles there. Never
-show success or progress before the backend confirms it.
-
-The numbers here are Unearth's starting values, not measurements of Dala. Tune them against the reference in a browser.
+Two levels. **Public pages:** scroll-driven 3D constellation (§17.1 to §17.6). **Workbench:** the
+same particles as a calm background that reacts to data and actions (§17.7). Never show success or
+progress before the backend confirms it.
 
 ### 17.1 Particle system
 
@@ -537,11 +535,74 @@ R3F setup:
 - Pause rendering when the tab or canvas is hidden. Drop to 6,000 particles if frames stay slow. Dispose geometry and materials on unmount.
 - The canvas is `aria-hidden` and never takes keyboard focus.
 
+### 17.7 Workbench motion
+
+**One background field** is mounted in the app shell, so it persists across routes and never
+restarts. It sits behind all content: 2,500 shards on desktop, 900 on small or weak devices,
+opacity 0.25, capped at 30fps. Tables, forms, code and the rail sit on `rgb(0 0 0 / 0.88)` panels;
+particles stay visible in margins, gaps, headers and empty states.
+
+**Each screen has its own shape.** Changing route morphs to it in 900ms.
+
+| Screen | Field shape | Content motion | Reacts to |
+|---|---|---|---|
+| Home | Loose constellation | Queue rows enter, 40ms stagger | New item: row slides in, saffron pulse |
+| Add data | Stream flowing into the drop zone | Zone border lights on drag-over | Real upload bytes drive the flow speed |
+| Profile | Column grid | Sparklines and null bars grow from zero once | Row hover brightens nearby shards |
+| Decode | Node graph | Evidence items stagger; confidence segments fill | Approve: verdant pulse. Reject: red ripple |
+| Tools | Interlocking cubes | Detail panel cross-fades on selection | Try it: orbit while pending, then verdant or red |
+| Policies | Shield | Cell flips on allow, mask, deny | Change saved: pulse in that status colour |
+| Drift | Sphere with a broken segment | Timeline draws downward; diff lines highlight | Re-approve confirmed: segment closes |
+| Lineage | Faint sphere | Edges draw along the impact path | Node select: path travels downstream |
+| Reports | Slow strata, opacity 0.12 | Preview fades in | Export ready: toast only |
+
+**Shared responses**
+
+| Moment | Response |
+|---|---|
+| Hover | 160ms colour and border change; no card lift |
+| Press | Button scales to 0.98 for 100ms |
+| Panel, dialog, palette | Fade and 8px rise, 180ms |
+| Loading | Shimmer on a skeleton shaped like the content |
+| Empty state | Field rises to opacity 0.5 around the next action |
+| Error | One red ripple plus a text message; no shaking |
+| Toast | Slides in from the right, 180ms |
+
+**Keep it usable**
+
+- A visible "Background motion" switch in the rail stops all ambient movement and is remembered.
+- While the user types or scrolls a table, drop field speed to 20%.
+- `prefers-reduced-motion`: one still frame, no pulses or entrances.
+- Entrances run once per visit, never on refetch or while triaging with `J/K`.
+- Pulses follow confirmed results only. Colour always comes with shape and text.
+
+**Event contract.** Screens announce what happened; only the field decides how to draw it.
+
+```ts
+export type FieldEvent = 'approved' | 'attention' | 'error' | 'pending' | 'idle'
+type Listener = (event: FieldEvent) => void
+
+const listeners = new Set<Listener>()
+
+export function emitField(event: FieldEvent) {
+  listeners.forEach((listener) => listener(event))
+}
+
+export function onField(listener: Listener) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+```
+
+Call `emitField('approved')` from the mutation's `onSuccess`, never from the click handler.
+
 ---
 
 ## 18. Timing, easing and reduced motion
 
-- Workbench: 120 to 200ms, ease-out. Public pages: values in §17.3, easing `--ease-out-soft`.
+- Workbench: controls 100 to 200ms, field morph 900ms, pulse 600ms (§17.7). Public pages: values in §17.3, easing `--ease-out-soft`.
 - `prefers-reduced-motion: reduce`: no Lenis, morphs, repulsion, drift or nonessential
   transitions; show one still shape per section. Outcomes stay in text and `aria-live`.
 
@@ -554,7 +615,9 @@ R3F setup:
 endpoints and load tests exist:
 
 - Public page targets (to measure): 60fps on a mid-range laptop, LCP under 2.5s, 3D chunk loaded
-  after first text paint and never in the workbench bundle.
+  after first text paint and, in the workbench, lazy-loaded after data renders.
+- Workbench targets (to measure): typing and `J/K` stay under 100ms response; the field pauses on
+  hidden tabs, drops to 900 shards, then to a still poster, if frames stay slow.
 - Monitor Core Web Vitals (LCP, INP, CLS) via real runs (`web.dev/articles/vitals`, §32).
 - Route-level code splitting for heavy screens (lineage graph, large tables) (`AGENTS.md` §23.6).
 - TanStack Query caching by typed key; cancel in-flight requests on search/filter change using
@@ -577,6 +640,7 @@ endpoints and load tests exist:
 - Command palette / comboboxes: input + popup listbox pattern (WAI-ARIA APG combobox, §32).
 - Reduced motion: `prefers-reduced-motion` respected for all nonessential transitions (§18).
 - The particle canvas is `aria-hidden`, takes no focus, and all text stays in the DOM.
+- Ambient motion has a visible off switch (§17.7); text contrast is checked over the moving field.
 - Status never colour-only; every state paired with shape + text label.
 
 ---
@@ -618,7 +682,7 @@ frontend/
     main.tsx  index.css                 # imports styles/
     styles/       theme.css  variables.css  tokens.json
     marketing/    Landing.tsx  sections/  motion/{lenis,useScrollMorph}
-    three/        Scene.tsx  createMorph.ts  shapes.ts  AmbientField.tsx  Poster.tsx
+    three/        Scene.tsx  createMorph.ts  shapes.ts  AmbientField.tsx  WorkbenchField.tsx  fieldEvents.ts  Poster.tsx
     app/          router.tsx  ProtectedRoute.tsx  providers.tsx  shell/{Rail,ContextBar,CommandPalette}
     api/          generated/           # generated only, never hand-edited
     lib/          apiClient.ts         # thin wrapper: base URL, auth header, error-shape parsing
@@ -757,6 +821,8 @@ ScrollTrigger, preloader; 4) mouse, velocity, ambient field, fallbacks.
 - Playwright e2e walks the demo path; Vitest covers logic/components (`AGENTS.md` §23.1).
 - No hardcoded hex/font/spacing outside tokens; monospace restricted to raw data; every status
   paired with shape + text; every screen passes the §6 anti-slop checklist.
+- Workbench: every screen matches its §17.7 row, the off switch and reduced motion work, and text
+  stays readable over the field.
 - Public page: all §17.2 sections work, with reduced-motion and no-GPU fallbacks; no third-party
   brand assets, copy or photos.
 - No fake data, fake progress, invented metrics, secrets, or raw customer values in UI/code.
