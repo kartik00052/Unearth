@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12" />
   <img src="https://img.shields.io/badge/Node-22-5FA04E?logo=nodedotjs&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-0B7A63.svg" alt="Apache License 2.0" /></a>
 </p>
 
 <p align="center">
@@ -316,5 +317,9 @@ Unearth/
 ## Contributing
 
 Read [`AGENTS.md`](AGENTS.md) first, pick a task from [`WORKFLOW.md`](WORKFLOW.md), keep the change small, add tests, and run the checks above before opening a pull request.
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
 
 <p align="center"><a href="#why-unearth">⬆ Back to top</a></p>
