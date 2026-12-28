@@ -26,6 +26,9 @@ node_modules/
 frontend/dist/
 frontend/coverage/
 
+# Generated documentation site
+site/
+
 # IDE and OS
 .vs/
 .vscode/

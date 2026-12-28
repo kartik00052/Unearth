@@ -671,7 +671,7 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 ## 14. Project status
 
 **Current phase:** 0
-**Last updated:** 2026-12-27 by opencode (documentation drift fixes, D35)
+**Last updated:** 2026-12-28 by opencode (documentation site, D37)
 
 ### Done
 - 2026-12-24: Task 0.0 inspection — read all root Markdown files and key repo files (`main.py`, `core/config.py`, `pyproject.toml`, `.env.example`, `Makefile`, `scripts/check_structure.py`, `frontend/package.json`, `frontend/src/index.css`, `api/v1/health.py`, `.python-version`); confirmed clean tree on `main` at `4b9d8cf` before edits; compared repo state against Phase 0 and catalogued gaps.
@@ -681,6 +681,7 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 - 2026-12-27: Documentation alignment complete on branch `docs/align-root-documents` — mapped historical decision numbers to `D<n>` IDs, added D16–D23 (D16–D20 accepted, D21–D23 proposed), recorded owner rulings as D24, replaced task 0.1 with a content check, reordered 0.16 before 0.15, applied the repo-root `.env` rule, and normalized root filename casing to `AGENTS.md` / `WORKFLOW.md`.
 - 2026-12-27: Final technology decisions recorded on branch `docs/tech-decisions` — D21/D22 accepted, D25–D34 accepted (Procrastinate/PostgreSQL, no Redis, SeaweedFS, `@hey-api/openapi-ts@0.99.0` + TS `~6.0.2`, oxlint, `@xyflow/react` + `@dagrejs/dagre`, compiled rules, runtime security, supply chain, root `frontend.md` authority); D6 superseded by D25; D13/D24 amended by D30/D28; D15 designation superseded by D34.
 - 2026-12-27: Documentation drift fixes on branch `docs/drift-fixes` — recorded D35 (LLM input, audit scope, SQL validation including `mcp_runtime`, Markdown cleanup) with canonical statements in `AGENTS.md` §7.3/§7.4/§7.6; deleted `frontend/README.md`, `contracts/README.md` (note moved into `README.md`), `backend/ml/README.md`, `backend/ml/datasets/sources.md`; added `.vs/` to `.gitignore`; switched `README.md` setup commands to `uv sync --locked` / `npm ci` (lockfiles `backend/uv.lock` and `frontend/package-lock.json` verified present).
+- 2026-12-28: Recorded D37 (accepted) and built the static MkDocs Material site in `docsite/` with `mkdocs.yml`, `docsite/stylesheets/extra.css`, and `.github/workflows/docs.yml` (exact-pinned `mkdocs==1.6.1` / `mkdocs-material==9.7.6`, deploy to `gh-pages` on `main`); `mkdocs build --strict` passed.
 
 ### In progress (claimed by)
 - (none)

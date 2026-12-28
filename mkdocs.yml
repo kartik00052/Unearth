@@ -1,0 +1,80 @@
+site_name: Unearth Documentation
+site_description: Versioned, tested, permissioned semantic contracts for AI agents over undocumented legacy data.
+site_url: https://kartik00052.github.io/Unearth/
+repo_url: https://github.com/kartik00052/Unearth
+repo_name: kartik00052/Unearth
+edit_uri: edit/main/docsite/
+docs_dir: docsite
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to dark mode
+  features:
+    - content.code.copy
+    - content.code.annotate
+    - content.action.edit
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.keys
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Architecture: architecture.md
+  - Guides:
+      - Sources & Ingestion: guides/sources-ingestion.md
+      - Profiling & PII: guides/profiling-pii.md
+      - Semantic Inference Cascade: guides/semantic-inference.md
+      - Tools, Policy & MCP Runtime: guides/tools-policy-mcp.md
+      - Evals, Drift & Lineage: guides/evals-drift-lineage.md
+  - Frontend & Design:
+      - Decode View: frontend/decode-view.md
+      - Design System: frontend/design-system.md
+  - Reference:
+      - Decisions (D1–D37): reference/decisions.md
+      - Roadmap & Phase Status: reference/roadmap.md
+      - Domain Glossary: reference/glossary.md
+      - API Error Taxonomy: reference/error-taxonomy.md
+      - Supply-Chain Policy: reference/supply-chain.md
