@@ -45,6 +45,7 @@
 | D33 | Supply-chain pinning | **accepted** (Section 2): exact `litellm` pin, never `1.82.7`/`1.82.8`; hashed lockfiles; `uv sync --locked` and `npm ci` in CI; no release younger than 14 days unless security fix |
 | D34 | Root `frontend.md` authority | **accepted** (Section 10): root `frontend.md` supersedes `frontend/README.md` (D15); keep old file until owner asks to delete it |
 | D35 | LLM input, audit scope, SQL validation, Markdown cleanup | **accepted** (Section 10): stats-only LLM default with audited opt-in masked samples; audit every customer-derived response plus tool calls/approvals/policy changes (metadata only); `sqlglot` validation of all tool SQL at compile time and before execution, including `mcp_runtime`; delete the four listed Markdown files |
+| D37 | Documentation site source and Pages deploy | **accepted**: MkDocs Material site in `docsite/` + root `mkdocs.yml`, built by `.github/workflows/docs.yml` to `gh-pages`; explicit exception to `AGENTS.md` §19 Markdown-file limit |
 
 ---
 
@@ -397,6 +398,14 @@ d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README
   - `PPNeueMontreal` requires a web license before shipping; do not commit commercial font files to a public repo. Use `@fontsource/inter` as fallback until licensed.
   - All `AGENTS.md` §22 usability, copy, and accessibility rules continue to apply unchanged.
 
+## D37 — Documentation site source and GitHub Pages deploy
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Context:** a public documentation site is required at `https://kartik00052.github.io/Unearth/`, matching the MkDocs Material layout, navigation, and Pages deployment of the PhronesisML site. `AGENTS.md` §19 normally permits only the four root Markdown documents plus root `frontend.md` (D34), and `docs/results/` is reserved for script-generated metrics; a static site source adds Markdown pages.
+- **Decision:** allow a dedicated documentation site source folder `docsite/` (Markdown plus `stylesheets/extra.css`), root `mkdocs.yml` (`docs_dir: docsite`), and `.github/workflows/docs.yml` deploying to `gh-pages`. `docs/results/` remains script-generated metrics only and gains no site content; the four root documents remain the source of truth. The site uses the matte mineral-and-slate palette (`#ECEFEA`, `#1B2A28`, `#0B7A63`) with dark mode by default and an optional light toggle, and cites Schibsted Grotesk + Spline Sans Mono as the application's documented font direction. This palette choice is scoped to the documentation site and does not amend D36 for the application frontend. `mkdocs` and `mkdocs-material` are exact-pinned in the workflow under D33.
+- **Alternatives considered:** using `docs/` as the MkDocs source (rejected: conflicts with `docs/results/` reservation); Docusaurus or VitePress (rejected: heavier toolchain and weaker match to PhronesisML); putting site content in root docs (rejected: not a navigable docs site).
+- **Consequences:** website content lives in `docsite/` and is not treated as project status or decision records. Content must stay synced with `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `frontend.md`, and `README.md`; planned Phase 1–6 features must be labeled as planned with no invented metrics.
+
 ## Change log
 
 | Date | Change | By |
@@ -409,3 +418,4 @@ d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README
 | 2026-12-27 | Aligned the four root documents: numbered decision references replace historical numbering, task 0.1 verifies required content, dataset licences recorded in Section 6 | opencode |
 | 2026-12-27 | D16–D22 accepted (D21/D22 for D30/D32); owner technology rulings D25–D34 recorded (Procrastinate/PostgreSQL, no Redis, SeaweedFS, `@hey-api/openapi-ts@0.99.0` + TS `~6.0.2`, oxlint, `@xyflow/react` + `@dagrejs/dagre`, compiled rules, runtime security, supply chain, root `frontend.md` authority); D6 superseded by D25; D13/D24 amended by D30/D28; D15 designation superseded by D34 | human + opencode |
 | 2026-12-27 | D35 — owner rulings on LLM input (stats-only default, audited per-source opt-in masked samples), audit scope (metadata only), `sqlglot` validation of all tool SQL at compile time and before execution including `mcp_runtime`, and deletion of the four listed Markdown files; D12 masking wording amended; `.vs/` ignored; `README.md` uses `uv sync --locked` and `npm ci` | human + opencode |
+| 2026-12-28 | D37 — accepted dedicated MkDocs Material documentation site in `docsite/` with `mkdocs.yml` and `.github/workflows/docs.yml` deploying to `gh-pages`; mineral-and-slate docs palette, exact-pinned docs tooling | human + opencode |
