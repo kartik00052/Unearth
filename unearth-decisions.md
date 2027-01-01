@@ -1,6 +1,6 @@
 # unearth-decisions.md — Unearth
 
-> **File: `unearth-decisions.md` (repository root).** Written 2026-12-07 as recommended defaults; D1–D22, D24, and D25–D34 are accepted (D6 superseded by D25; D13/D24 amended by D30/D28); D23 is proposed. **Accepted decisions become binding when accepted by the owner.**
+> **File: `unearth-decisions.md` (repository root).** Written 2026-12-07 as recommended defaults; D1–D22, D24, D25–D34, and D36–D38 are accepted (D6 superseded by D25 and D38; D13/D24 amended by D30/D28; D15 superseded by D36). D23 was removed as a Phase-0 blocker. **Accepted decisions become binding when accepted by the owner.**
 > Agents: treat every accepted decision here as approved and do not re-ask. Ask before the first task that depends on a proposed decision. If a decision turns out wrong, stop and report it (do not work around it). The owner changes a decision by editing this file and adding a dated line to the change log (end of file).
 > These close the historical conflicts in `WORKFLOW.md` Section 1. Except for the explicit pins in D27 and D33, library versions are **not** decided here: choose versions at install time under the 14-day rule (D33) and record the installed version in `WORKFLOW.md` Section 14.
 
@@ -32,7 +32,7 @@
 | D20 | DuckDB for CSV/Excel | **accepted** (Section 2) |
 | D21 | Outbox and event bus | **accepted** (Section 2) |
 | D22 | Signed contract bundle | **accepted** (Section 2) |
-| D23 | Extraction switch and feature flags | **proposed** (Section 2); ask before the first task that depends on it |
+| D23 | Extraction switch and feature flags | **removed** (Phase-0 blocker; superseded by D38 — modular monolith only, no extraction flags) |
 | D24 | Phase 0 owner rulings | **accepted** (Section 10), amended by D28 (oxlint) |
 | D25 | Queue and Redis removal | **accepted** (Section 2): Procrastinate on PostgreSQL behind `JobQueue`; supersedes D6 |
 | D26 | Object storage | **accepted** (Section 2): SeaweedFS replaces MinIO server; keep `minio` Python client / S3 API |
@@ -73,7 +73,7 @@ Status: accepted. Date: 2026-12-07
 | job-queue-choice | D6 |
 | extraction-switch-and-feature-flags | D23 |
 
-D16–D20 are accepted because the documents already follow them; D21 and D22 are accepted because D30 and D32 depend on D22; D23 is proposed and requires owner confirmation before the first task that depends on it.
+D16–D20 are accepted because the documents already follow them; D21 and D22 are accepted because D30 and D32 depend on D22; D23 is removed under D38 (this repo is a modular monolith and extraction flags are out of scope).
 
 **D5 — Runtimes.** Python **3.12** (best wheel support for PyTorch, spaCy/Presidio); PostgreSQL **17**, pinned to the same major in `docker-compose.yml`, CI and Testcontainers (if 17 is unavailable in your environment, use 16 everywhere); Node 22 (README); `uv` for Python; `npm` for the frontend (README uses it). Pydantic v2, SQLAlchemy 2.x sync (D18), `psycopg` 3.
 
@@ -107,10 +107,6 @@ Context: `WORKFLOW.md` §4.7 and §5 already describe module reactions. Decision
 **D22 — Signed contract bundle.**
 Status: accepted. Date: 2026-12-27
 Context: `WORKFLOW.md` §4.9 A5 and §5 task 4.5 already specify the bundle. Decision: each approved contract version produces a signed, immutable contract bundle (JSON in SeaweedFS via S3 API; D26) containing the semantic-map version, tools, policies, and eval refs, signed with Ed25519 + `key_id` and an expiring status manifest with replay protection, fail closed (D32); `mcp_runtime` loads the bundle and never reads the metadata database. D30 and D32 depend on this decision.
-
-**D23 — Extraction switch and feature flags.**
-Status: proposed. Date: 2026-12-27
-Context: `WORKFLOW.md` §4.9 A10 and §6 already describe safe, reversible extraction. Decision: feature flags and a per-module `*_client` switch (`inproc` / `http`), used only when a measured extraction trigger exists. Ask before the first task that depends on this decision.
 
 **D25 — Procrastinate on PostgreSQL; Redis removed.**
 Status: accepted. Date: 2026-12-27. Supersedes D6.
@@ -393,9 +389,9 @@ d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README
 - **Decision:** Adopt the constellation-on-black visual system defined in `frontend.md`.
   - Pure Void (`#000000`) canvas across all pages.
   - Uppercase nav, button, and eyebrow labels (`14px`, weight `600`, `0.025em` tracking, `"ss01"`).
-  - Scroll-driven 3D instanced particles and gradients are allowed **inside the particle scene and logo only**, and **on public pages (`/`, `/login`) only**.
-  - Workbench routes (`/app/*`) use the exact same tokens with **no particles and no smooth scroll**.
-  - `PPNeueMontreal` requires a web license before shipping; do not commit commercial font files to a public repo. Use `@fontsource/inter` as fallback until licensed.
+  - 3D/ambient particles and gradients are allowed **inside the particle scene and logo only**, and **on public pages (`/`, `/login`) only**, or behind a lazy-loaded, off-by-default toggle on `/app/*` workbench routes so they never block table readability or Phase 2 delivery.
+  - Workbench routes (`/app/*`) use the exact same tokens with **no particles by default and no smooth scroll**; `#15846e` (Deep Verdant) is the valid hex value.
+  - `PPNeueMontreal` requires a web license before shipping; do not commit commercial font files to a public repo. Use `@fontsource/inter` as the public-safe fallback and `@fontsource/spline-sans-mono` strictly for raw identifiers/SQL/sample values.
   - All `AGENTS.md` §22 usability, copy, and accessibility rules continue to apply unchanged.
 
 ## D37 — Documentation site source and GitHub Pages deploy
@@ -406,6 +402,38 @@ d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README
 - **Alternatives considered:** using `docs/` as the MkDocs source (rejected: conflicts with `docs/results/` reservation); Docusaurus or VitePress (rejected: heavier toolchain and weaker match to PhronesisML); putting site content in root docs (rejected: not a navigable docs site).
 - **Consequences:** website content lives in `docsite/` and is not treated as project status or decision records. Content must stay synced with `AGENTS.md`, `WORKFLOW.md`, `unearth-decisions.md`, `frontend.md`, and `README.md`; planned Phase 1–6 features must be labeled as planned with no invented metrics.
 
+## D38 — Local-first vertical slice reset (supersedes D6/D22/D25 deployment machinery)
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Context:** Six phases of documentation produced 340 zero-byte placeholder files and an unbuildable Phase-0 stall. A working, tested end-to-end slice must ship first.
+- **Decision:**
+  - Python `>=3.12` pinned consistently in `backend/pyproject.toml`, `backend/.python-version`, ruff `py312`, mypy `3.12`, Dockerfile, and CI. Frontend TypeScript `~6.0.2` (D27) with `@hey-api/openapi-ts@0.99.0`.
+  - No Redis, no MinIO server, no SeaweedFS signed bundles or `status.json` polling, no Procrastinate/outbox bus, no PyTorch 25-label classifier, no PDF/glossary ingestion, no NetworkX lineage UI, no Helm charts. Sync FastAPI + PostgreSQL until load justifies a queue.
+  - Secrets (`DATABASE_URL`, `READ_ONLY_DATABASE_URL`, `UNEARTH_MASTER_KEY`, `JWT_SECRET`) are Pydantic `SecretStr` with fail-fast validation.
+  - Local Ollama (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`) is used for candidate ODCS v3.2 semantic proposals only, with a stats-only payload (no raw values/PII); an LLM is never inside the SQL enforcement path. Deterministic rule-based proposals are the explicit, labelled fallback when Ollama is unavailable.
+  - Tool SQL is compiled from approved fields into typed parameterized `SELECT` templates; every rendered statement passes `sqlglot` AST allowlist validation, `EXPLAIN`, `statement_timeout`, row cap, and read-only DB role checks. Policy is default-deny compiled allow/mask/deny per role.
+  - MCP server exposes approved, role-filtered read-only tools over Streamable HTTP (`tools/list`, `tools/call`).
+  - D23 (extraction flags) is removed as a Phase-0 blocker; this repo remains a modular monolith.
+  - D37 remains scoped to `docsite/` only; D36 remains authoritative for the application frontend.
+- **Alternatives considered:** keep full Phase 0–6 scaffolding (rejected: no executable code, contradictory configs); adopt microservice extraction flags (rejected: premature).
+- **Consequences:** all 0-byte placeholders are deleted; CI runs a real adversarial SQL corpus and an end-to-end smoke path.
+
+## D38 — Local-first vertical slice reset (supersedes D6/D22/D25 deployment machinery)
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Context:** Six phases of documentation produced 340 zero-byte placeholder files and an unbuildable Phase-0 stall. A working, tested end-to-end slice must ship first.
+- **Decision:**
+  - Python `>=3.12` pinned consistently in `backend/pyproject.toml`, `backend/.python-version`, ruff `py312`, mypy `3.12`, Dockerfile, and CI. Frontend TypeScript `~6.0.2` (D27) with `@hey-api/openapi-ts@0.99.0`.
+  - No Redis, no MinIO server, no SeaweedFS signed bundles or `status.json` polling, no Procrastinate/outbox bus, no PyTorch 25-label classifier, no PDF/glossary ingestion, no NetworkX lineage UI, no Helm charts. Sync FastAPI + PostgreSQL until load justifies a queue.
+  - Secrets (`DATABASE_URL`, `READ_ONLY_DATABASE_URL`, `UNEARTH_MASTER_KEY`, `JWT_SECRET`) are Pydantic `SecretStr` with fail-fast validation.
+  - Local Ollama (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`) is used for candidate ODCS v3.2 semantic proposals only, with a stats-only payload (no raw values/PII); an LLM is never inside the SQL enforcement path. Deterministic rule-based proposals are the explicit, labelled fallback when Ollama is unavailable.
+  - Tool SQL is compiled from approved fields into typed parameterized `SELECT` templates; every rendered statement passes `sqlglot` AST allowlist validation, `EXPLAIN`, `statement_timeout`, row cap, and read-only DB role checks. Policy is default-deny compiled allow/mask/deny per role.
+  - MCP server exposes approved, role-filtered read-only tools over Streamable HTTP (`tools/list`, `tools/call`).
+  - D23 (extraction flags) is removed as a Phase-0 blocker; this repo remains a modular monolith.
+  - D37 remains scoped to `docsite/` only; D36 remains authoritative for the application frontend.
+- **Alternatives considered:** keep full Phase 0–6 scaffolding (rejected: no executable code, contradictory configs); adopt microservice extraction flags (rejected: premature).
+- **Consequences:** all 0-byte placeholders are deleted; CI runs a real adversarial SQL corpus and an end-to-end smoke path.
+
 ## Change log
 
 | Date | Change | By |
@@ -415,6 +443,8 @@ d. **Markdown cleanup:** delete the four listed Markdown files: `frontend/README
 | 2026-12-24 | D15 — frontend design spec in `frontend/README.md`, signature + subtle craft motion, verified font packages | human + opencode |
 | 2026-12-27 | Owner rulings a–d recorded as D24 (empty baseline Alembic revision, Phase 0 dependencies, 0.16 before 0.15, repo-root `.env`) | human |
 | 2026-12-27 | D16–D20 accepted for choices already followed by the documents; D21–D23 proposed, with owner confirmation required before the first task that depends on each | human + opencode |
+| 2027-01-01 | D36 clarified (particle rule, `#15846e`, font fallbacks); D23 removed; D38 records the local-first vertical-slice reset (no Procrastinate/SeaweedFS/Redis/MinIO/PyTorch/Helm; PostgreSQL 3.12, TS ~6.0.2) | human + opencode |
+| 2027-01-01 | D36 clarified (particle rule, `#15846e`, font fallbacks); D23 removed; D38 records the local-first vertical-slice reset (no Procrastinate/SeaweedFS/Redis/MinIO/PyTorch/Helm; PostgreSQL 3.12, TS ~6.0.2) | human + opencode |
 | 2026-12-27 | Aligned the four root documents: numbered decision references replace historical numbering, task 0.1 verifies required content, dataset licences recorded in Section 6 | opencode |
 | 2026-12-27 | D16–D22 accepted (D21/D22 for D30/D32); owner technology rulings D25–D34 recorded (Procrastinate/PostgreSQL, no Redis, SeaweedFS, `@hey-api/openapi-ts@0.99.0` + TS `~6.0.2`, oxlint, `@xyflow/react` + `@dagrejs/dagre`, compiled rules, runtime security, supply chain, root `frontend.md` authority); D6 superseded by D25; D13/D24 amended by D30/D28; D15 designation superseded by D34 | human + opencode |
 | 2026-12-27 | D35 — owner rulings on LLM input (stats-only default, audited per-source opt-in masked samples), audit scope (metadata only), `sqlglot` validation of all tool SQL at compile time and before execution including `mcp_runtime`, and deletion of the four listed Markdown files; D12 masking wording amended; `.vs/` ignored; `README.md` uses `uv sync --locked` and `npm ci` | human + opencode |

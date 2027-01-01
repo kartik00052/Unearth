@@ -1,4 +1,4 @@
-.PHONY: help test lint typecheck openapi
+.PHONY: help test lint typecheck openapi client
 
 help:
 	@echo "Available targets:"
@@ -6,6 +6,7 @@ help:
 	@echo "  lint       Run ruff on the backend"
 	@echo "  typecheck  Run mypy on the backend app package"
 	@echo "  openapi    Regenerate contracts/openapi.json"
+	@echo "  client     Regenerate the TypeScript API client"
 
 test:
 	cd backend && uv run pytest -q
@@ -18,3 +19,6 @@ typecheck:
 
 openapi:
 	cd backend && uv run python -m scripts.export_openapi
+
+client:
+	cd frontend && npm run generate:client

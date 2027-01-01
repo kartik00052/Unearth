@@ -1,5 +1,5 @@
-from sqlalchemy.orm import DeclarativeBase
+"""Metadata import surface for Alembic."""
 
+from app.db.session import Base
 
-class Base(DeclarativeBase):
-    """Declarative base class for all Unearth ORM models."""
+__all__ = ["Base"]

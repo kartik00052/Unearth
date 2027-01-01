@@ -6,16 +6,24 @@ build-backend = "setuptools.build_meta"
 name = "unearth-backend"
 version = "0.1.0"
 description = "Evidence-driven semantic discovery and governance for AI agents"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115",
-    "uvicorn[standard]>=0.30",
-    "pydantic>=2.8",
-    "pydantic-settings>=2.4",
-    "sqlalchemy>=2.0",
-    "alembic>=1.13",
-    "psycopg[binary]>=3.2",
-    "python-multipart>=0.0.9"
+    "fastapi==0.168.3",
+    "uvicorn[standard]==0.58.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "sqlalchemy==2.1.10",
+    "alembic==1.20.1",
+    "psycopg[binary]==3.3.10",
+    "python-multipart==0.0.37",
+    "duckdb==2.0.1",
+    "sqlglot==30.41.0",
+    "presidio-analyzer==2.2.366",
+    "pyyaml==6.0.5",
+    "mcp==2.4.0",
+    "pyjwt==2.15.1",
+    "argon2-cffi==25.1.0",
+    "httpx==0.29.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -29,25 +37,24 @@ addopts = "-ra"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint.isort]
-# The repo contains a local `alembic/` migrations directory. Tell ruff that the
-# imported `alembic` package is third-party, not a local first-party module.
 known-first-party = ["app", "mcp_runtime"]
 known-third-party = ["alembic"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["app"]
+files = ["app", "mcp_runtime"]
 plugins = ["pydantic.mypy"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
-    "mypy>=2.4.1",
-    "pytest>=9.2.0",
-    "pytest-cov>=7.1.0",
-    "ruff>=0.17.4",
+    "httpx==0.29.0",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.8",
+    "types-pyyaml==6.0.12.20250915",
 ]

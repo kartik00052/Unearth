@@ -1,22 +1,15 @@
+"""Application settings loaded from the repository-root .env and environment."""
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# The repository-root .env, resolved from this file so it is found regardless
-# of the current working directory. Missing files are ignored, so deployments
-# that provide real environment variables are unaffected.
 _ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 
 class Settings(BaseSettings):
-    """Application settings loaded from the environment.
-
-    Secret-bearing fields deliberately have no default so the application fails
-    fast when they are missing. Tests inject safe placeholders in
-    ``tests/conftest.py``.
-    """
+    """Secret-bearing settings have no defaults so missing secrets fail fast."""
 
     model_config = SettingsConfigDict(
         env_file=str(_ENV_FILE),
@@ -26,15 +19,30 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     log_level: str = "INFO"
+    database_url: SecretStr = Field(...)
+    read_only_database_url: SecretStr = Field(...)
+    unearth_master_key: SecretStr = Field(...)
+    jwt_secret: SecretStr = Field(...)
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:3b"
+    ollama_timeout_seconds: float = 8.0
+    statement_timeout_ms: int = 2000
+    max_rows: int = 200
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
-    database_url: str = Field(...)
-    redis_url: str = Field(...)
-    minio_endpoint: str = Field(...)
-    minio_access_key: str = Field(...)
-    minio_secret_key: str = Field(...)
-    minio_bucket: str = Field(...)
+    @field_validator("unearth_master_key", "jwt_secret")
+    @classmethod
+    def strong_secret(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("secret must be at least 32 characters")
+        return value
 
-    cors_origins: list[str] = Field(default_factory=list)
+    @field_validator("statement_timeout_ms", "max_rows")
+    @classmethod
+    def positive_limit(cls, value: int) -> int:
+        if value <= 0:
+            raise ValueError("limit must be positive")
+        return value
 
 
 @lru_cache

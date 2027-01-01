@@ -7,19 +7,35 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate:client": "openapi-ts -i ../contracts/openapi.json -o src/api/generated -c @hey-api/client-fetch",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/spline-sans-mono": "5.3.1",
+    "@tanstack/react-query": "5.108.9",
+    "lucide-react": "1.96.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-hook-form": "7.94.0",
+    "react-router": "8.5.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
-    "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "tailwindcss": "4.3.5",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.6",
+    "vitest": "5.1.2"
   }
 }

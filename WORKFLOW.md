@@ -235,7 +235,7 @@ Examples: `SourceProfiled`, `SemanticMapApproved`, `ToolApproved`, `DriftDetecte
 | A7 | Source credentials encrypted at rest through `core/secrets.py` (envelope encryption; key from environment/KMS); UI only sees "set" status | Customer DB credentials are the highest-value data we hold | D3 |
 | A8 | `JobQueue` interface in front of Procrastinate; `jobs` table is the source of truth, queue is transport | Swap queue without touching modules | D25 |
 | A9 | Thread-pool and DB-pool sizing rule for sync routes: FastAPI runs `def` routes in a worker thread pool; set DB `pool_size + max_overflow` to at least the allowed concurrent route threads, and test under load | Prevents "pool exhausted" under concurrency with sync routes | D18 |
-| A10 | Feature flags and a per-module `*_client` switch (`inproc` / `http`) | Safe, reversible extraction | D23 |
+| A10 | *(removed)* Extraction switch and feature flags | Out of scope under D38; modular monolith only | D38 |
 | A11 | Contract tests for every facade (the same test suite runs against the in-process implementation and, later, the HTTP client) | Proves a service split did not change behaviour | D1 |
 | A12 | `JOB`/event/request correlation id propagated everywhere; OpenTelemetry from Phase 0 (no-op exporter) | Distributed tracing works the day we split | D24 |
 
@@ -292,7 +292,6 @@ class Settings(BaseSettings):
 
     env: str = "local"
     database_url: SecretStr
-    redis_url: str
     db_pool_size: int = 10
     db_max_overflow: int = 10
 
@@ -670,40 +669,29 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 
 ## 14. Project status
 
-**Current phase:** 0
-**Last updated:** 2026-12-28 by opencode (documentation site, D37)
+**Current phase:** Vertical slice (D38) — Steps 1–5 of the reset master prompt
+**Last updated:** 2027-01-02 by opencode
 
 ### Done
-- 2026-12-24: Task 0.0 inspection — read all root Markdown files and key repo files (`main.py`, `core/config.py`, `pyproject.toml`, `.env.example`, `Makefile`, `scripts/check_structure.py`, `frontend/package.json`, `frontend/src/index.css`, `api/v1/health.py`, `.python-version`); confirmed clean tree on `main` at `4b9d8cf` before edits; compared repo state against Phase 0 and catalogued gaps.
-- 2026-12-24: Removed the interim documentation directory and root status file per human instruction; consolidated status here (Section 14), decisions/data model in `unearth-decisions.md`, setup/commands in `README.md`, and script metrics in `docs/results/`.
-- 2026-12-24: Audited `WORKFLOW.md`, `unearth-decisions.md`, `README.md`, and `scripts/check_structure.py` against the human-updated `AGENTS.md` (four root documents, `unearth-decisions.md` → `WORKFLOW.md` → `AGENTS.md` priority) and corrected all documentation references.
-- 2026-12-24: Finalized frontend design decision (D15) and verified `@fontsource/schibsted-grotesk@5.3.1` and `@fontsource/spline-sans-mono@5.3.1` (both OFL-1.1) via `npm view`; root `frontend.md` is now authoritative (D34/D35).
-- 2026-12-27: Documentation alignment complete on branch `docs/align-root-documents` — mapped historical decision numbers to `D<n>` IDs, added D16–D23 (D16–D20 accepted, D21–D23 proposed), recorded owner rulings as D24, replaced task 0.1 with a content check, reordered 0.16 before 0.15, applied the repo-root `.env` rule, and normalized root filename casing to `AGENTS.md` / `WORKFLOW.md`.
-- 2026-12-27: Final technology decisions recorded on branch `docs/tech-decisions` — D21/D22 accepted, D25–D34 accepted (Procrastinate/PostgreSQL, no Redis, SeaweedFS, `@hey-api/openapi-ts@0.99.0` + TS `~6.0.2`, oxlint, `@xyflow/react` + `@dagrejs/dagre`, compiled rules, runtime security, supply chain, root `frontend.md` authority); D6 superseded by D25; D13/D24 amended by D30/D28; D15 designation superseded by D34.
-- 2026-12-27: Documentation drift fixes on branch `docs/drift-fixes` — recorded D35 (LLM input, audit scope, SQL validation including `mcp_runtime`, Markdown cleanup) with canonical statements in `AGENTS.md` §7.3/§7.4/§7.6; deleted `frontend/README.md`, `contracts/README.md` (note moved into `README.md`), `backend/ml/README.md`, `backend/ml/datasets/sources.md`; added `.vs/` to `.gitignore`; switched `README.md` setup commands to `uv sync --locked` / `npm ci` (lockfiles `backend/uv.lock` and `frontend/package-lock.json` verified present).
-- 2026-12-28: Recorded D37 (accepted) and built the static MkDocs Material site in `docsite/` with `mkdocs.yml`, `docsite/stylesheets/extra.css`, and `.github/workflows/docs.yml` (exact-pinned `mkdocs==1.6.1` / `mkdocs-material==9.7.6`, deploy to `gh-pages` on `main`); `mkdocs build --strict` passed.
+- Step 1 documentation/config reconciliation: D36 accepted and made authoritative for the application frontend (#15846e fixed, font fallbacks, particle rule resolved); D37 scoped to docsite/; D23 removed; duplicate bullet in AGENTS.md §13.3 deleted; sequence.md retired; REDIS_URL/MINIO_* removed from .env.example, WORKFLOW.md §5 snippet and config; SecretStr secrets added; Python >=3.12, TypeScript ~6.0.2, D38 recorded.
+- Step 2 pruning: 340 zero-byte placeholders and 16 dead directories removed (356 total), including Vite template leftovers.
+- Step 3 backend vertical slice: PostgreSQL 17 + seeded read-only legacy DB, Alembic 001_init + 002_tool_catalog_columns (one head), JWT/argon2id RBAC, deterministic profiler + Presidio PII masking, Ollama ODCS v3.2 proposal + HITL approval, compiled parameterized tools with sqlglot/EXPLAIN/read-only enforcement, default-deny policy, Streamable HTTP MCP (`mcp==2.4.0` `MCPServer`), drift circuit breaker, adversarial eval corpus.
+  - Verified: `ruff check .` clean, `mypy app mcp_runtime` clean (24 source files), `alembic heads` single head, `pytest -q` 15 passed, `export_openapi` wrote `contracts/openapi.json`, `seed_demo` seeded 16 columns + 3 relationships, MCP initialize/tools-list/tools-call all returned 200.
+- CI Backend wired with Postgres 17.11 service, init.sql, migrations, OpenAPI diff, seed_demo, ruff, mypy, pytest.
 
-### In progress (claimed by)
-- (none)
+### In progress (claimed by opencode)
+- Step 4 frontend built strictly from frontend.md tokens, generated API client, all workbench views.
 
 ### Next up (ordered)
-1. Human confirmation on D23 before the first task that depends on it, and `unearth-decisions.md` §11 remaining inputs (Pagila/Chinook licences, LLM access); align `scripts/check_structure.py` with the accepted module-first layout (D1).
-2. Tasks 0.1–0.17 (0.16 before 0.15, D24) — tooling config, settings, errors, logging/request context, DB base/session, app factory + health, Alembic, platform stubs, architecture test, unit tests, scripts, local infra, Makefile, frontend skeleton, CI, observability hook.
-3. Phase 1 — Data in (backend only): `platform/jobs`, `identity`, `audit`, `sources`, `profiling`.
+1. Step 4 frontend built strictly from frontend.md tokens, generated API client, all workbench views.
+2. Step 5 full verification and REPORT.
 
 ### Blockers / questions for the human
-- `unearth-decisions.md` D1–D22, D24, and D25–D34 are accepted; D23 is proposed and needs owner confirmation before the first task that depends on it.
-- D1 (module-first `app/modules/`) conflicts with the existing layered layout and `scripts/check_structure.py`; confirm before restructuring.
-- `unearth-decisions.md` §11 remaining items: confirm Pagila/Chinook licences and LLM access (local Ollama vs hosted). Hand-labelling `demo/ground_truth.yaml` is the human's job in Phase 3.
-- Do not start Phase N+1 until Phase N is marked complete here.
+- Approve installation of the frontend dependencies required by frontend.md/D38 before any `npm install` (AGENTS.md §2.3 rule 12): `@hey-api/openapi-ts@0.99.0`, `react-router@8.5.5`, `@tanstack/react-query@5.108.9`, `react-hook-form@7.94.0`, `zod@4.6.7`, `tailwindcss@4.3.5`, `@tailwindcss/vite@4.3.5`, `@fontsource/inter@5.3.2`, `@fontsource/spline-sans-mono@5.3.1`, `lucide-react@1.94.0`, plus dev/test `vitest`, `@playwright/test`, `@axe-core/playwright`; no 3D/GSAP/Lenis packages requested for this workbench slice.
+- Local Ollama desktop unreachable; deterministic rule-based proposals are the explicit fallback when Ollama is unavailable.
 
 ### Known issues (found, not fixed)
-- `backend/pyproject.toml` targets `>=3.11` / `py311` while `backend/.python-version` is `3.12`, mypy targets `3.12`, and D5 requires `3.12`.
-- `.env.example` lacks `UNEARTH_MASTER_KEY` and JWT/refresh secrets required by D3; `backend/app/core/config.py` uses plain `str`, not `SecretStr`.
-- `Makefile` lacks `client`, `up`, `down`, `migrate`; `frontend/package.json` uses `oxlint` and has none of the Phase 2 design libraries; `frontend/src/index.css` is Vite template styling violating `AGENTS.md` §22.2–22.3.
-- `backend/alembic/versions/` is empty; old migrations exist only in `backend/alembic-placeholder-backup/versions/`.
-- `scripts/check_structure.py` expects stale paths (`frontend/src/app/App.tsx`, `infra/helm/archaeologist/Chart.yaml`) and the old layered `backend/app/*` layout + `arq_worker`, contradicting the accepted module-first layout (D1) and D25.
-- Verification commands (`python scripts/check_structure.py --phase 0`, `uv run pytest -q`, `uv run ruff check .`, `uv run mypy app`, `uv run alembic heads`, `npm run build`, `docker compose config -q`) were NOT RUN during this documentation pass.
+- scripts/check_structure.py references the stale Phase-0 placeholder layout and is retired under D38.
 
 ### Decisions pending
-- D23 acceptance and `unearth-decisions.md` §11 remaining human inputs; new decisions recorded as `D<n>` entries in `unearth-decisions.md`.
+- None for the vertical slice. New decisions go in unearth-decisions.md as D<n> entries.

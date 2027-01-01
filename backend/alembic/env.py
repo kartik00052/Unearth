@@ -21,7 +21,7 @@ target_metadata = Base.metadata
 
 def _database_url() -> str:
     """Read the database URL from application settings, never from the ini file."""
-    return get_settings().database_url
+    return get_settings().database_url.get_secret_value()
 
 
 def run_migrations_offline() -> None:

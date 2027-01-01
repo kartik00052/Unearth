@@ -8,9 +8,9 @@ application module imports the settings, so the suite can run without a local
 
 import os
 
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://unearth:unearth@localhost:5432/unearth")
-os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
-os.environ.setdefault("MINIO_ENDPOINT", "localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "test-access-key")
-os.environ.setdefault("MINIO_SECRET_KEY", "test-secret-key")
-os.environ.setdefault("MINIO_BUCKET", "unearth-test")
+os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://unearth:unearth@localhost:5433/unearth")
+os.environ.setdefault(
+    "READ_ONLY_DATABASE_URL", "postgresql+psycopg://unearth_ro:unearth_ro@localhost:5433/legacy_demo"
+)
+os.environ.setdefault("UNEARTH_MASTER_KEY", "test-master-key-0123456789-abcdef")
+os.environ.setdefault("JWT_SECRET", "test-jwt-secret-0123456789-abcdef")

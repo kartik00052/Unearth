@@ -527,9 +527,8 @@ Before using any package API:
 - **LangGraph / LangChain:** module paths, graph builder API, checkpointer classes, and interrupt mechanisms change between releases.
 - **MCP Python SDK / FastMCP:** server construction, tool registration decorators, transports, and extension features (tasks, elicitation) are version-specific.
 - **Procrastinate / Alembic integration:** include `procrastinate.contrib.alembic:versions` in `version_locations`; verify retry and `abort_requested` behaviour.
-- **Docling, DuckDB, Presidio, sqlglot:** option names and result shapes vary by version.
+- **DuckDB, Presidio, sqlglot, MCP SDK, FastMCP:** option names and result shapes vary by version.
 - **Pydantic v1 vs v2** (`model_validate`, `model_dump`, `field_validator`) and **SQLAlchemy 1.x vs 2.x** idioms.
-- **Docling, DuckDB, Presidio, sqlglot:** option names and result shapes vary by version.
 - **React Router, TanStack Query (v4 vs v5), Tailwind (v3 vs v4), shadcn/ui, `@xyflow/react` (not `reactflow`):** package names and APIs differ by version.
 - **Alembic autogenerate:** it misses some changes (server defaults, enums, constraints). Read the generated migration.
 - **Windows / PowerShell:** path separators, `&&` support (older PowerShell uses `;`), line endings, quoting. Prefer cross-platform commands via `make` or Python scripts.
@@ -784,7 +783,19 @@ Messages must say what happened and what to do next. Never include stack traces,
 
 ---
 
-## 22. FRONTEND DESIGN DIRECTION (this is what makes Unearth not look generic)
+## 22. FRONTEND DESIGN DIRECTION (superseded by `frontend.md` / D36)
+
+> **Single source of truth:** root `frontend.md` (D36, Accepted) owns the visual system —
+> Constellation-on-Black palette (`#000000` void, `#ffffff` bone white, `#9a9a9a` ash gray,
+> `#bdbdbd` silver mist, `#8052ff` electric iris, `#ffb829` saffron spark, `#15846e` deep verdant,
+> `#ff5c5c` signal red), `@fontsource/inter` fallback typography + `@fontsource/spline-sans-mono`
+> for raw data only, uppercase labels, and token files in `frontend/src/styles/`. The limestone/
+> malachite light palette formerly listed here is obsolete; do not use it for the application.
+> D37's mineral-and-slate palette is scoped to the MkDocs site (`docsite/`) only.
+> Particles ship on public pages (`/`, `/login`) only, or behind a lazy-loaded, off-by-default
+> toggle in the `/app/*` workbench. All usability, copy, quality-floor, and accessibility rules
+> below (§22.2) remain in force unless they conflict with the D36 visual system; where they do,
+> `frontend.md` wins.
 
 **The rule:** Unearth must not look like a template. Any engineer should be able to tell it is *this* product from a single screenshot. The design direction below is a **decision already made**. Do not drift back to defaults, and do not "improve" it with common patterns.
 

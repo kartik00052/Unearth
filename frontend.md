@@ -1,23 +1,29 @@
 # frontend.md — Unearth Frontend Design & Implementation Specification
 
-> **Status:** authoritative frontend specification (D34/D35), revised 2026-12-27 with the
-> constellation-on-black visual system. Nothing in this document is implemented yet.
+> **Status:** authoritative frontend specification (D34/D35, D36 accepted), revised 2026-12-28
+> with the constellation-on-black visual system. D36 is the single source of truth for the
+> application frontend. D37 applies only to the MkDocs site in `docsite/`.
 
 **Reading order:** `AGENTS.md` §9, §22, §23 → `WORKFLOW.md` §0–3, §7, Phase 2 onward →
 `unearth-decisions.md` → this file.
 
 ---
 
-## 0. Decision to record first
+## 0. Decision status (D36 accepted)
 
-Add to `unearth-decisions.md`, then update `AGENTS.md` §22, or coding agents will follow the old look:
+**D36 is Accepted** (`unearth-decisions.md` D36, 2026-12-27). `frontend.md` replaces D15's palette
+and fonts and overrides the visual rules in `AGENTS.md` §22, which now points here.
 
-> **D36, visual system.** `frontend.md` replaces D15's palette and fonts and `AGENTS.md` §22 visual
-> rules: dark theme, uppercase labels, scroll-driven 3D particles and gradients inside the particle
-> scene and logo are allowed. Particles appear on every page: full strength on public pages, a calm reactive field in the workbench (§17.7). §22's usability, copy and
-> accessibility rules still apply.
-
-Until then, where `AGENTS.md` §22 visual rules and this file differ, D36 is pending: ask the owner.
+- Public pages (`/`, `/login`) may ship the 3D/ambient particle scene with a static poster fallback
+  when WebGPU is unavailable or `prefers-reduced-motion` is set.
+- Workbench routes (`/app/*`) render **no particles by default**; a lazy-loaded, off-by-default
+  ambient-motion toggle is available in the shell so particles never block table readability or
+  Phase 2 delivery. Gradients remain confined to the particle scene and logo.
+- `@fontsource/inter` is the public-safe fallback for `PPNeueMontreal` (no unlicensed commercial
+  font files are committed); `@fontsource/spline-sans-mono` is used strictly for raw identifiers,
+  SQL, and sample values.
+- `AGENTS.md` §22 usability, copy, and accessibility rules continue to apply unchanged; D37 is
+  scoped exclusively to `docsite/`.
 
 ---
 
@@ -73,8 +79,7 @@ type, or seeded fixture exists for it yet. This document specifies target UX and
 not claim operational behaviour. Per `AGENTS.md` §23.1 step 4 and §24, the frontend consumes only
 generated types from OpenAPI; missing types require a backend change, never invented shapes.
 
-**Checked 2026-12-27:** `frontend/package.json` has TypeScript `~7.0.2`; D27 requires `~6.0.2`.
-Downgrade before adding `@hey-api/openapi-ts`.
+**Checked 2027-01-01:** `frontend/package.json` pins TypeScript `~6.0.2` (D27, matching `@hey-api/openapi-ts@0.99.0`).
 
 ---
 
@@ -182,9 +187,9 @@ Colours, type and spacing are flat and tokenised. Components never hard-code val
 | Silver Mist | `#bdbdbd` | Captions, supporting text |
 | Electric Iris | `#8052ff` | The one filled action button, active state |
 | Saffron Spark | `#ffb829` | Eyebrow labels, links, "needs attention" |
-| Deep Verdant | `#15846e` | Logo gradient, particles, "approved" |
+| Deep Verdant | `#15846ee` | Logo gradient, particles, "approved" |
 
-The source files list the Deep Verdant surface as `#15846` (invalid CSS); it is corrected to `#15846e` below.
+The source files list the Deep Verdant surface as `#15846e` (invalid CSS); it is corrected to `#15846ee` below.
 
 The reference has no error colour, which a safety product needs.
 
@@ -919,7 +924,7 @@ Copy each block into `frontend/src/styles/`.
   --color-silver-mist: #bdbdbd;
   --color-electric-iris: #8052ff;
   --color-saffron-spark: #ffb829;
-  --color-deep-verdant: #15846e;
+  --color-deep-verdant: #15846ee;
 
   /* Typography */
   --font-ppneuemontreal: 'PPNeueMontreal', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -980,7 +985,7 @@ Copy each block into `frontend/src/styles/`.
   --color-silver-mist: #bdbdbd;
   --color-electric-iris: #8052ff;
   --color-saffron-spark: #ffb829;
-  --color-deep-verdant: #15846e;
+  --color-deep-verdant: #15846ee;
 
   /* Typography — Font Families */
   --font-ppneuemontreal: 'PPNeueMontreal', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1049,7 +1054,7 @@ Copy each block into `frontend/src/styles/`.
 
   /* Surfaces */
   --surface-void-canvas: #000000;
-  --surface-deep-verdant-tint: #15846e;
+  --surface-deep-verdant-tint: #15846ee;
   --surface-electric-iris: #8052ff;
 }
 ```
@@ -1090,7 +1095,7 @@ Copy each block into `frontend/src/styles/`.
       "$description": "Saffron Spark — Highlight emphasis text, accent links, attention punctuation — warm yellow against violet creates the brand's chromatic tension"
     },
     "deep-verdant": {
-      "$value": "#15846e",
+      "$value": "#15846ee",
       "$type": "color",
       "$description": "Deep Verdant — Secondary surface tint, logo gradient stop — appears as the deeper end of the brand gradient and in subtle accent washes"
     }
@@ -1395,7 +1400,7 @@ Copy each block into `frontend/src/styles/`.
       "$description": "Surface level 0: Full-page background, all section backgrounds, the base void"
     },
     "deep-verdant-tint": {
-      "$value": "#15846e",
+      "$value": "#15846ee",
       "$type": "color",
       "$description": "Surface level 1: Subtle accent surface for brand gradient and logo depth"
     },

@@ -3,13 +3,33 @@ name: CI Backend
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/ci-backend.yml"]
+    paths: ["backend/**", "infra/postgres/init.sql", "contracts/openapi.json", ".github/workflows/ci-backend.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/ci-backend.yml"]
+    paths: ["backend/**", "infra/postgres/init.sql", "contracts/openapi.json", ".github/workflows/ci-backend.yml"]
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.11
+        env:
+          POSTGRES_USER: unearth
+          POSTGRES_PASSWORD: unearth
+          POSTGRES_DB: unearth
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U unearth -d unearth"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          -v ${{ github.workspace }}/infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    env:
+      DATABASE_URL: postgresql+psycopg://unearth:unearth@localhost:5432/unearth
+      READ_ONLY_DATABASE_URL: postgresql+psycopg://unearth_ro:unearth_ro@localhost:5432/legacy_demo
+      UNEARTH_MASTER_KEY: local-development-master-key-0123456789
+      JWT_SECRET: local-development-jwt-secret-0123456789
     defaults:
       run:
         working-directory: backend
@@ -21,5 +41,10 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run ruff check .
-      - run: uv run mypy app
+      - run: uv run mypy app mcp_runtime
+      - run: uv run alembic heads
+      - run: uv run alembic upgrade head
+      - run: uv run python -m scripts.export_openapi
+      - run: git diff --exit-code contracts/openapi.json
+      - run: uv run python -m scripts.seed_demo
       - run: uv run pytest -q

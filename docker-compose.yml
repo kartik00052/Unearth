@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:17.11
+    environment:
+      POSTGRES_USER: unearth
+      POSTGRES_PASSWORD: unearth
+      POSTGRES_DB: unearth
+    ports:
+      - "5433:5432"
+    volumes:
+      - unearth_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unearth -d unearth"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - unearth_ollama:/root/.ollama
+
+volumes:
+  unearth_pgdata:
+  unearth_ollama:
