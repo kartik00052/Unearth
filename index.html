@@ -450,38 +450,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-unearth-is" class="md-nav__link">
+  <a href="#current-implementation-d38" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What Unearth is
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="What Unearth is">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#explicit-non-goals" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Explicit non-goals
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#inputs-and-outputs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Inputs and outputs
+        Current implementation (D38)
       
     </span>
   </a>
@@ -489,10 +461,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#design-at-a-glance" class="md-nav__link">
+  <a href="#safety-boundaries" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Design at a glance
+        Safety boundaries
       
     </span>
   </a>
@@ -500,10 +472,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#whats-inside" class="md-nav__link">
+  <a href="#start-here" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What's inside
+        Start here
       
     </span>
   </a>
@@ -511,10 +483,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#links" class="md-nav__link">
+  <a href="#deferred" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Links
+        Deferred
       
     </span>
   </a>
@@ -1129,38 +1101,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-unearth-is" class="md-nav__link">
+  <a href="#current-implementation-d38" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What Unearth is
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="What Unearth is">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#explicit-non-goals" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Explicit non-goals
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#inputs-and-outputs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Inputs and outputs
+        Current implementation (D38)
       
     </span>
   </a>
@@ -1168,10 +1112,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#design-at-a-glance" class="md-nav__link">
+  <a href="#safety-boundaries" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Design at a glance
+        Safety boundaries
       
     </span>
   </a>
@@ -1179,10 +1123,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#whats-inside" class="md-nav__link">
+  <a href="#start-here" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What's inside
+        Start here
       
     </span>
   </a>
@@ -1190,10 +1134,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#links" class="md-nav__link">
+  <a href="#deferred" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Links
+        Deferred
       
     </span>
   </a>
@@ -1227,103 +1171,29 @@
 
 <h1 id="unearth">Unearth<a class="headerlink" href="#unearth" title="Permanent link">&para;</a></h1>
 <p><strong>Turn an undocumented legacy database — or a folder of CSV exports — into a versioned, tested, permissioned semantic contract for AI agents, and re-validate that contract when the data changes.</strong></p>
-<hr />
-<h2 id="what-unearth-is">What Unearth is<a class="headerlink" href="#what-unearth-is" title="Permanent link">&para;</a></h2>
-<p>Legacy databases encode business meaning in cryptic identifiers like <code>CUST_ST_CD</code>. Free-form text-to-SQL agents guess joins and meanings, silently answer from wrong data, and can see more than they should. Unearth replaces guessing with an evidence-backed, human-approved contract:</p>
-<ol>
-<li><strong>Connect</strong> a read-only PostgreSQL, MySQL or SQL Server source, or upload CSV / Excel files.</li>
-<li><strong>Profile</strong> columns, statistics, relationships and PII.</li>
-<li><strong>Infer</strong> meaning in a cascade: rules, then a small CPU classifier, then an LLM for ambiguous columns only.</li>
-<li><strong>Review</strong> the raw data layer, the evidence and the proposed meaning side by side.</li>
-<li><strong>Compile</strong> approved meaning into typed, read-only tools inside a signed contract bundle.</li>
-<li><strong>Serve</strong> those tools through <code>mcp_runtime</code>, and send drifted tools back for re-approval.</li>
-</ol>
-<h3 id="explicit-non-goals">Explicit non-goals<a class="headerlink" href="#explicit-non-goals" title="Permanent link">&para;</a></h3>
-<p>Unearth deliberately does <strong>not</strong> build any of the following (see <code>AGENTS.md</code> §1):</p>
+<h2 id="current-implementation-d38">Current implementation (D38)<a class="headerlink" href="#current-implementation-d38" title="Permanent link">&para;</a></h2>
+<p>This repository contains a working local-first vertical slice:</p>
 <ul>
-<li>A general chatbot or generic "chat with your data" UI.</li>
-<li>Write access to customer databases — all source access is read-only through a dedicated read-only role.</li>
-<li>Free-form, unvalidated SQL execution by agents.</li>
-<li>Features beyond the current phase (see <a href="reference/roadmap/">Roadmap &amp; Phase Status</a>).</li>
+<li><strong>Backend:</strong> FastAPI, PostgreSQL 17 metadata/read-only legacy demo, Alembic migrations, deterministic profiling + Presidio PII, Ollama ODCS v3.2 proposals with deterministic labeled fallback (no raw PII to LLM), HITL approval, compiled parameterized <code>SELECT</code>-only tools, <code>sqlglot</code> + EXPLAIN + read-only enforcement, default-deny policy, drift circuit breaker, append-only metadata-only audit.</li>
+<li><strong>MCP:</strong> Streamable HTTP <code>/mcp</code> using <code>mcp==2.4.0</code> <code>MCPServer</code> (not FastMCP), Bearer JWT request-context auth, metadata-only <code>mcp.tool_call</code> audit.</li>
+<li><strong>Frontend:</strong> D36 workbench (Home, Login, Sources, CSV Upload, Profile, Review/Decode, Tools/Try it, Policies, Drift, Lineage "not in this slice", Audit) with generated OpenAPI client.</li>
 </ul>
-<hr />
-<h2 id="inputs-and-outputs">Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>You provide (optional in parentheses)</th>
-<th>You get</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Read-only database connection, or CSV / Excel files</td>
-<td>Data dictionary with plain-English meanings, evidence and calibrated confidence</td>
-</tr>
-<tr>
-<td>(PDF manuals, glossary)</td>
-<td>Generated MCP server and REST API with typed, read-only, tested tools</td>
-</tr>
-<tr>
-<td>(Business questions)</td>
-<td>Eval suite with pass rates</td>
-</tr>
-<tr>
-<td>(Role and permission matrix)</td>
-<td>Policy files and an automated permission tester</td>
-</tr>
-<tr>
-<td></td>
-<td>Discovery and security-review reports, drift dashboard with alerts, lineage graph and impact analysis</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="design-at-a-glance">Design at a glance<a class="headerlink" href="#design-at-a-glance" title="Permanent link">&para;</a></h2>
+<h2 id="safety-boundaries">Safety boundaries<a class="headerlink" href="#safety-boundaries" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Modular monolith first</strong>, with strict import boundaries (<code>facade.py</code> / <code>events.py</code>), one Postgres schema per module, and an AST architecture test — so extraction into services later is mechanical, not a rewrite. See <a href="architecture/">Architecture</a>.</li>
-<li><strong>Cascade, not LLM by default:</strong> rules → PyTorch CPU classifier → calibration/abstain → LiteLLM for ambiguous columns → human review. See <a href="guides/semantic-inference/">Semantic Inference Cascade</a>.</li>
-<li><strong>Safety by construction:</strong> read-only role, <code>sqlglot</code> validation of all tool SQL, <code>MaskedPayload</code> type guard for LLM input, Ed25519-signed expiring contract bundles, and a fail-closed <code>mcp_runtime</code>. See <a href="guides/tools-policy-mcp/">Tools, Policy &amp; MCP Runtime</a>.</li>
+<li>Read-only source access only; no writes to customer databases.</li>
+<li>No free-form SQL execution path; compiled parameterized <code>SELECT</code>-only tools only.</li>
+<li>PII-aware profiling; stats/profile evidence used for proposals; deterministic fallback when Ollama is unavailable.</li>
+<li>Default-deny policy and metadata-only audit records.</li>
 </ul>
-<hr />
-<h2 id="whats-inside">What's inside<a class="headerlink" href="#whats-inside" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Section</th>
-<th>Covers</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="getting-started/">Getting Started</a></td>
-<td>Local setup for backend and frontend on Windows PowerShell and Linux</td>
-</tr>
-<tr>
-<td><a href="architecture/">Architecture</a></td>
-<td>Boundaries, database ownership, async jobs, security model, Mermaid diagrams</td>
-</tr>
-<tr>
-<td><a href="guides/sources-ingestion/">Guides</a></td>
-<td>The full pipeline, stage by stage, labeled by implementation phase</td>
-</tr>
-<tr>
-<td><a href="frontend/decode-view/">Frontend &amp; Design</a></td>
-<td>Decode view, mineral &amp; slate tokens, typography and tech stack</td>
-</tr>
-<tr>
-<td><a href="reference/decisions/">Reference</a></td>
-<td>Decisions D1–D37, glossary, error taxonomy, supply-chain policy, phase status</td>
-</tr>
-</tbody>
-</table>
-<h2 id="links">Links<a class="headerlink" href="#links" title="Permanent link">&para;</a></h2>
+<h2 id="start-here">Start here<a class="headerlink" href="#start-here" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="https://github.com/kartik00052/Unearth">GitHub repository</a> — source code and issues</li>
-<li><a href="https://github.com/kartik00052/Unearth/blob/main/AGENTS.md"><code>AGENTS.md</code></a> — engineering rules and domain glossary</li>
-<li><a href="https://github.com/kartik00052/Unearth/blob/main/WORKFLOW.md"><code>WORKFLOW.md</code></a> — build plan and task list</li>
-<li><a href="https://github.com/kartik00052/Unearth/blob/main/unearth-decisions.md"><code>unearth-decisions.md</code></a> — decision log and data model</li>
+<li><a href="getting-started/">Getting Started</a></li>
+<li><a href="architecture/">Architecture</a></li>
+<li><a href="reference/decisions/">Decisions</a></li>
+<li><a href="reference/roadmap/">Roadmap / Status</a></li>
 </ul>
+<h2 id="deferred">Deferred<a class="headerlink" href="#deferred" title="Permanent link">&para;</a></h2>
+<p>Live Ollama smoke, Playwright/axe visual QA, 3D/GSAP/Lenis, NetworkX lineage UI, Helm/Locust. See <a href="reference/roadmap/">Roadmap / Status</a>.</p>
 
 
 

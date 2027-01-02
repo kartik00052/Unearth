@@ -1773,8 +1773,8 @@
 <tr>
 <td><a href="#d23">D23</a></td>
 <td>Extraction switch and feature flags</td>
-<td><strong>proposed</strong></td>
-<td><code>*_client</code> switch (<code>inproc</code> / <code>http</code>) only with a measured trigger</td>
+<td><strong>removed (D38)</strong></td>
+<td>Historical; modular monolith only, no extraction flags in this slice</td>
 </tr>
 <tr>
 <td><a href="#d24">D24</a></td>
@@ -1871,7 +1871,7 @@
 <h3 id="d4">D4<a class="headerlink" href="#d4" title="Permanent link">&para;</a></h3>
 <p>One tenant per user in v1; <code>tenant_id</code> comes only from the verified token/API key. Migrations run as <code>unearth_migrator</code>, app as <code>unearth_app</code>, <code>SET LOCAL app.tenant_id = '&lt;uuid&gt;'</code> per request transaction, RLS policies as a backstop.</p>
 <h3 id="d5">D5<a class="headerlink" href="#d5" title="Permanent link">&para;</a></h3>
-<p>Python 3.12, PostgreSQL 17 (16 everywhere if 17 is unavailable), Node 22, <code>uv</code>, <code>npm</code>. Known issue: <code>backend/pyproject.toml</code> currently targets <code>&gt;=3.11</code> / <code>py311</code> while D5 requires 3.12.</p>
+<p>Python 3.12, PostgreSQL 17 (16 everywhere if 17 is unavailable), Node 22, <code>uv</code>, <code>npm</code>. Current config uses Python &gt;=3.12 (ackend/pyproject.toml, .python-version, Dockerfile, CI).</p>
 <h3 id="d12">D12<a class="headerlink" href="#d12" title="Permanent link">&para;</a></h3>
 <p>LiteLLM gateway; local model by default in development. The gateway accepts only <code>MaskedPayload</code> (A6); D35a governs the stats-only default and audited per-source opt-in masked samples.</p>
 <h3 id="d13">D13<a class="headerlink" href="#d13" title="Permanent link">&para;</a></h3>

@@ -479,10 +479,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-clone-the-repository" class="md-nav__link">
+  <a href="#prerequisites" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Clone the repository
+        Prerequisites
       
     </span>
   </a>
@@ -490,10 +490,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-backend" class="md-nav__link">
+  <a href="#1-clone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Backend
+        1. Clone
       
     </span>
   </a>
@@ -501,10 +501,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-frontend" class="md-nav__link">
+  <a href="#2-start-local-postgres" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Frontend
+        2. Start local Postgres
       
     </span>
   </a>
@@ -512,10 +512,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-local-infrastructure-planned-for-phase-1" class="md-nav__link">
+  <a href="#3-backend" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Local infrastructure (planned for Phase 1)
+        3. Backend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Frontend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-demo-login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Demo login
       
     </span>
   </a>
@@ -527,6 +549,17 @@
     <span class="md-ellipsis">
       
         Verification commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-scope-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current scope notes
       
     </span>
   </a>
@@ -1114,10 +1147,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-clone-the-repository" class="md-nav__link">
+  <a href="#prerequisites" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Clone the repository
+        Prerequisites
       
     </span>
   </a>
@@ -1125,10 +1158,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-backend" class="md-nav__link">
+  <a href="#1-clone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Backend
+        1. Clone
       
     </span>
   </a>
@@ -1136,10 +1169,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-frontend" class="md-nav__link">
+  <a href="#2-start-local-postgres" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Frontend
+        2. Start local Postgres
       
     </span>
   </a>
@@ -1147,10 +1180,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-local-infrastructure-planned-for-phase-1" class="md-nav__link">
+  <a href="#3-backend" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Local infrastructure (planned for Phase 1)
+        3. Backend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Frontend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-demo-login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Demo login
       
     </span>
   </a>
@@ -1162,6 +1217,17 @@
     <span class="md-ellipsis">
       
         Verification commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-scope-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current scope notes
       
     </span>
   </a>
@@ -1194,87 +1260,55 @@
 
 
 <h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<p>Local setup for developing Unearth. Prerequisites: <a href="https://docs.astral.sh/uv/">uv</a>, Node.js 22+, and (for the full stack) Docker Compose with PostgreSQL 17 and SeaweedFS.</p>
-<div class="admonition note">
-<p class="admonition-title">What works today</p>
-<p>Phase 0 is in progress. The backend health endpoint and frontend skeleton run locally without Postgres or SeaweedFS; database-backed features arrive in Phase 1. The commands below match <a href="https://github.com/kartik00052/Unearth/blob/main/README.md"><code>README.md</code></a> and <code>AGENTS.md</code> §15.</p>
-</div>
-<hr />
-<h2 id="1-clone-the-repository">1. Clone the repository<a class="headerlink" href="#1-clone-the-repository" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux / macOS</label><label for="__tabbed_1_2">Windows PowerShell</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/kartik00052/Unearth.git
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>Unearth
+<p>Local setup for developing the Unearth D38 vertical slice.</p>
+<h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.astral.sh/uv/">uv</a></li>
+<li>Node.js 22+</li>
+<li>Docker (for local PostgreSQL 17)</li>
+</ul>
+<h2 id="1-clone">1. Clone<a class="headerlink" href="#1-clone" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">kartik00052</span><span class="p">/</span><span class="n">Unearth</span><span class="p">.</span><span class="n">git</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd </span><span class="n">Unearth</span>
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">kartik00052</span><span class="p">/</span><span class="n">Unearth</span><span class="p">.</span><span class="n">git</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd </span><span class="n">Unearth</span>
+<h2 id="2-start-local-postgres">2. Start local Postgres<a class="headerlink" href="#2-start-local-postgres" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">docker</span> <span class="n">compose</span> <span class="n">up</span> <span class="n">-d</span> <span class="p">-</span><span class="n">-wait</span> <span class="n">postgres</span>
 </code></pre></div>
-</div>
-</div>
-</div>
-<hr />
-<h2 id="2-backend">2. Backend<a class="headerlink" href="#2-backend" title="Permanent link">&para;</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux / macOS</label><label for="__tabbed_2_2">Windows PowerShell</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd</span><span class="w"> </span>backend
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>uv<span class="w"> </span>run<span class="w"> </span>uvicorn<span class="w"> </span>app.main:app<span class="w"> </span>--reload
+<p>Compose starts <code>postgres:17.11</code> on host port <code>5433</code> and runs <code>infra/postgres/init.sql</code> to create the <code>unearth_ro</code> role and <code>legacy_demo</code> database.</p>
+<h2 id="3-backend">3. Backend<a class="headerlink" href="#3-backend" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd </span><span class="n">backend</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">uv</span> <span class="n">sync</span> <span class="p">-</span><span class="n">-locked</span> <span class="p">-</span><span class="n">-python</span> <span class="n">3</span><span class="p">.</span><span class="n">12</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">$env:DATABASE_URL</span><span class="p">=</span><span class="s1">'postgresql+psycopg://unearth:unearth@localhost:5433/unearth'</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nv">$env:READ_ONLY_DATABASE_URL</span><span class="p">=</span><span class="s1">'postgresql+psycopg://unearth_ro:unearth_ro@localhost:5433/legacy_demo'</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nv">$env:UNEARTH_MASTER_KEY</span><span class="p">=</span><span class="s1">'local-development-master-key-0123456789'</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nv">$env:JWT_SECRET</span><span class="p">=</span><span class="s1">'local-development-jwt-secret-0123456789'</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nv">$env:PYTHONPATH</span><span class="p">=</span><span class="s1">'.'</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">uv</span> <span class="n">run</span> <span class="n">alembic</span> <span class="n">upgrade</span> <span class="n">head</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">-m</span> <span class="n">scripts</span><span class="p">.</span><span class="n">seed_demo</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="n">uv</span> <span class="n">run</span> <span class="n">uvicorn</span> <span class="n">app</span><span class="p">.</span><span class="n">main</span><span class="p">:</span><span class="n">app</span> <span class="p">-</span><span class="n">-reload</span>
 </code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd </span><span class="n">backend</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">uv</span> <span class="n">sync</span> <span class="p">-</span><span class="n">-locked</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">uv</span> <span class="n">run</span> <span class="n">uvicorn</span> <span class="n">app</span><span class="p">.</span><span class="n">main</span><span class="p">:</span><span class="n">app</span> <span class="p">-</span><span class="n">-reload</span>
+<p>Check:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>http://127.0.0.1:8000/api/v1/health  -&gt;  {"status":"ok"}
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>http://127.0.0.1:8000/docs           -&gt;  API docs
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>http://127.0.0.1:8000/mcp            -&gt;  Streamable HTTP MCP endpoint
 </code></pre></div>
-</div>
-</div>
-</div>
-<p>Check the health endpoint:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>http://127.0.0.1:8000/api/v1/health  -&gt;  {"status":"ok"}
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>http://127.0.0.1:8000/docs           -&gt;  interactive API docs
+<p>For a real <code>.env</code>, copy <code>.env.example</code> to <code>.env</code> in the repository root and replace placeholder secrets. Settings fail fast when required secrets are missing.</p>
+<h2 id="4-frontend">4. Frontend<a class="headerlink" href="#4-frontend" title="Permanent link">&para;</a></h2>
+<p>In a second terminal:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd </span><span class="n">frontend</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">npm</span> <span class="n">ci</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">generate</span><span class="p">:</span><span class="n">client</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">dev</span>
 </code></pre></div>
-<p>Copy <code>.env.example</code> to <code>.env</code> in the <strong>repository root</strong> when you configure settings, and never commit it. Settings load <code>.env</code> from the repo root regardless of the working directory (D24d).</p>
-<div class="admonition info">
-<p class="admonition-title">Configuration drift during Phase 0</p>
-<p><code>backend/app/core/config.py</code> and <code>.env.example</code> still contain interim <code>REDIS_URL</code> / <code>MINIO_*</code> names. Per D25 and D26, Redis is removed and the MinIO server is replaced by SeaweedFS (S3 API); those names are scheduled to change in a later code task. Do not invent new env variable names — check <code>core/config.py</code> and <code>.env.example</code> in your checkout.</p>
-</div>
-<hr />
-<h2 id="3-frontend">3. Frontend<a class="headerlink" href="#3-frontend" title="Permanent link">&para;</a></h2>
-<p>In a second terminal, from the repository root:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Linux / macOS</label><label for="__tabbed_3_2">Windows PowerShell</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">cd</span><span class="w"> </span>frontend
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>npm<span class="w"> </span>ci
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>npm<span class="w"> </span>run<span class="w"> </span>dev
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">cd </span><span class="n">frontend</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">npm</span> <span class="n">ci</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">dev</span>
-</code></pre></div>
-</div>
-</div>
-</div>
-<p><code>npm ci</code> uses the committed <code>frontend/package-lock.json</code> (D33).</p>
-<hr />
-<h2 id="4-local-infrastructure-planned-for-phase-1">4. Local infrastructure (planned for Phase 1)<a class="headerlink" href="#4-local-infrastructure-planned-for-phase-1" title="Permanent link">&para;</a></h2>
-<p>The target development stack is <strong>PostgreSQL 17</strong> (metadata, row-level security, Procrastinate queue and transactional outbox) plus <strong>SeaweedFS</strong> (object store via S3 API; D25, D26). There is no Redis and no standalone MinIO server in the target design.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>config<span class="w"> </span>-q
-</code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">Planned</p>
-<p><code>docker-compose.yml</code> is not yet populated with the Postgres 17 and SeaweedFS services. <code>docker compose config -q</code> is a Phase 0 acceptance check; until the Compose file is updated, the health endpoint works without these services.</p>
-</div>
-<hr />
+<p><code>npm run generate:client</code> uses <code>@hey-api/openapi-ts</code> (<code>openapi-ts</code>) and writes <code>frontend/src/api/generated/</code>.</p>
+<h2 id="5-demo-login">5. Demo login<a class="headerlink" href="#5-demo-login" title="Permanent link">&para;</a></h2>
+<p>Seeded by <code>backend/scripts/seed_demo.py</code>:</p>
+<ul>
+<li><code>viewer@unearth.local</code> / <code>viewer-pass</code></li>
+<li><code>reviewer@unearth.local</code> / <code>reviewer-pass</code></li>
+<li><code>admin@unearth.local</code> / <code>admin-pass</code></li>
+</ul>
 <h2 id="verification-commands">Verification commands<a class="headerlink" href="#verification-commands" title="Permanent link">&para;</a></h2>
-<p>From the repository root (Windows PowerShell uses <code>;</code> to chain commands):</p>
 <table>
 <thead>
 <tr>
@@ -1284,44 +1318,40 @@
 </thead>
 <tbody>
 <tr>
-<td>Structure vs. plan</td>
-<td><code>python scripts/check_structure.py --phase 0</code></td>
-</tr>
-<tr>
 <td>Backend lint</td>
 <td><code>cd backend; uv run ruff check .</code></td>
 </tr>
 <tr>
 <td>Backend types</td>
-<td><code>cd backend; uv run mypy app</code></td>
+<td><code>cd backend; uv run mypy app mcp_runtime</code></td>
 </tr>
 <tr>
-<td>Backend unit tests</td>
-<td><code>cd backend; uv run pytest tests/unit -q</code></td>
+<td>Backend tests</td>
+<td><code>cd backend; uv run pytest -q</code></td>
 </tr>
 <tr>
-<td>Migrations, single head</td>
-<td><code>cd backend; uv run alembic heads</code></td>
-</tr>
-<tr>
-<td>Import sanity</td>
-<td><code>cd backend; uv run python -c "import app.main"</code></td>
+<td>OpenAPI export</td>
+<td><code>cd backend; uv run python -m scripts.export_openapi</code></td>
 </tr>
 <tr>
 <td>Frontend lint</td>
 <td><code>cd frontend; npm run lint</code></td>
 </tr>
 <tr>
-<td>Frontend build + types</td>
+<td>Frontend build</td>
 <td><code>cd frontend; npm run build</code></td>
 </tr>
 <tr>
-<td>Compose valid</td>
-<td><code>docker compose config -q</code></td>
+<td>Frontend tests</td>
+<td><code>cd frontend; npm test</code></td>
 </tr>
 </tbody>
 </table>
-<p><code>Makefile</code> currently provides <code>test</code>, <code>lint</code>, <code>typecheck</code> and <code>openapi</code>; see <code>AGENTS.md</code> §15 for the full target command table.</p>
+<h2 id="current-scope-notes">Current scope notes<a class="headerlink" href="#current-scope-notes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Local-first D38 slice only: no Redis/MinIO/SeaweedFS bundles, no Procrastinate/outbox, no PyTorch 25-label classifier, no PDF/glossary ingestion, no NetworkX lineage UI, no Helm.</li>
+<li>Ollama is optional; semantic proposals fall back to a deterministic labeled proposal when Ollama is unavailable.</li>
+</ul>
 
 
 
