@@ -1,19 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from '../../../components/common/StateViews'
-import { parseApiError } from '../../../lib/auth'
+import { parseApiError } from '../../../lib/authSession'
 import { Sparkline } from '../components/Sparkline'
 import { useProfile } from '../hooks/useProfile'
 
 export function ProfilePage() {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const { sources, profile } = useProfile(selectedId)
-
-  useEffect(() => {
-    if (selectedId || !sources.data) return
-    const preferred = sources.data.items.find((s) => s.kind === 'postgres') ?? sources.data.items[0]
-    if (preferred) setSelectedId(preferred.id)
-  }, [selectedId, sources.data])
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null)
+  const { sources, profile } = useProfile(selectedSourceId)
+  const preferred = sources.data?.items.find((s) => s.kind === 'postgres') ?? sources.data?.items[0] ?? null
+  const selectedId = selectedSourceId ?? preferred?.id ?? null
 
   return (
     <div className="flex flex-col gap-4">
@@ -28,7 +24,7 @@ export function ProfilePage() {
               className="u-input"
               style={{ width: 'auto' }}
               value={selectedId ?? ''}
-              onChange={(event) => setSelectedId(event.target.value)}
+              onChange={(event) => setSelectedSourceId(event.target.value)}
             >
               {sources.data?.items.map((source) => (
                 <option key={source.id} value={source.id}>{source.name}</option>

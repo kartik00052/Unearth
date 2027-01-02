@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from '../../../components/common/StateViews'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import { useTools } from '../../../features/tools/hooks/useTools'
 import { usePolicies } from '../hooks/usePolicies'
 import { policySchema, type PolicyValues } from '../schemas'

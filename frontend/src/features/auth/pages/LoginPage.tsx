@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import { loginSchema, type LoginValues } from '../schemas'
 
 export function LoginPage() {

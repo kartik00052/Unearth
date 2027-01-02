@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from '../../../components/common/StateViews'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import { useSources } from '../hooks/useSources'
 import { sourceSchema, type SourceValues } from '../schemas'
 

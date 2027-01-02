@@ -28,8 +28,16 @@ def _auth_from_headers(ctx: Context) -> AuthContext:
 
 def _register_tools(server: MCPServer) -> None:
     with SessionLocal() as session:
-        tools = list(session.execute(select(Tool).where(Tool.status == "approved")).scalars().all())
+        tools = list(
+            session.execute(select(Tool).where(Tool.status == "approved").order_by(Tool.created_at.desc()))
+            .scalars()
+            .all()
+        )
+    seen: set[str] = set()
     for tool in tools:
+        if tool.name in seen:
+            continue
+        seen.add(tool.name)
         tool_id = tool.id
         description = tool.description
         annotations = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)

@@ -3,13 +3,14 @@ import { useState, type ReactNode } from 'react'
 import { initApiClient } from '../lib/apiClient'
 import { AuthProvider } from '../lib/auth'
 
-initApiClient()
-
 export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
-  }))
-
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+      }),
+  )
+  initApiClient()
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>{children}</AuthProvider>

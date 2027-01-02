@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import {
   ConfidenceStrip,
@@ -8,7 +8,7 @@ import {
   PageHeader,
   StatusTag,
 } from '../../../components/common/StateViews'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import { evidenceForField, useReview } from '../hooks/useReview'
 
 export function ReviewPage() {
@@ -31,14 +31,9 @@ export function ReviewPage() {
     () => [...(contract?.fields ?? [])].sort((a, b) => a.confidence - b.confidence),
     [contract],
   )
+  const safeSelectedIndex = selectedIndex >= fields.length ? 0 : selectedIndex
 
-  useEffect(() => {
-    if (selectedIndex >= fields.length) {
-      setSelectedIndex(0)
-    }
-  }, [fields.length, selectedIndex])
-
-  const field = fields[selectedIndex]
+  const field = fields[safeSelectedIndex]
   const evidence = field ? evidenceForField(field, profile.data?.columns ?? []) : []
 
   const activate = (action: 'approve' | 'propose' | 'compile') => {
@@ -129,7 +124,7 @@ export function ReviewPage() {
       />
       <p className="u-caption">
         {fields.length > 0
-          ? `Queue ${selectedIndex + 1} of ${fields.length}. J/K move, A approve, E edit, ? shortcuts.`
+          ? `Queue ${safeSelectedIndex + 1} of ${fields.length}. J/K move, A approve, E edit, ? shortcuts.`
           : 'No proposed meanings yet.'}
       </p>
       {showShortcuts ? (

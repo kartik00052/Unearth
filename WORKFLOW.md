@@ -669,29 +669,36 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 
 ## 14. Project status
 
-**Current phase:** Vertical slice (D38) — Steps 1–5 of the reset master prompt
+**Current phase:** Vertical slice (D38) � Steps 1-5 of the reset master prompt
 **Last updated:** 2027-01-02 by opencode
 
 ### Done
-- Step 1 documentation/config reconciliation: D36 accepted and made authoritative for the application frontend (#15846e fixed, font fallbacks, particle rule resolved); D37 scoped to docsite/; D23 removed; duplicate bullet in AGENTS.md §13.3 deleted; sequence.md retired; REDIS_URL/MINIO_* removed from .env.example, WORKFLOW.md §5 snippet and config; SecretStr secrets added; Python >=3.12, TypeScript ~6.0.2, D38 recorded.
+- Step 1 documentation/config reconciliation: D36 accepted and made authoritative for the application frontend (#15846e fixed, font fallbacks, particle rule resolved); D37 scoped to docsite/; D23 removed; duplicate bullet in AGENTS.md Section 13.3 deleted; sequence.md retired; REDIS_URL/MINIO_* removed from .env.example, WORKFLOW.md Section 5 snippet and config; SecretStr secrets added; Python >=3.12, TypeScript ~6.0.2, D38 recorded.
 - Step 2 pruning: 340 zero-byte placeholders and 16 dead directories removed (356 total), including Vite template leftovers.
 - Step 3 backend vertical slice: PostgreSQL 17 + seeded read-only legacy DB, Alembic 001_init + 002_tool_catalog_columns (one head), JWT/argon2id RBAC, deterministic profiler + Presidio PII masking, Ollama ODCS v3.2 proposal + HITL approval, compiled parameterized tools with sqlglot/EXPLAIN/read-only enforcement, default-deny policy, Streamable HTTP MCP (`mcp==2.4.0` `MCPServer`), drift circuit breaker, adversarial eval corpus.
-  - Verified: `ruff check .` clean, `mypy app mcp_runtime` clean (24 source files), `alembic heads` single head, `pytest -q` 15 passed, `export_openapi` wrote `contracts/openapi.json`, `seed_demo` seeded 16 columns + 3 relationships, MCP initialize/tools-list/tools-call all returned 200.
-- CI Backend wired with Postgres 17.11 service, init.sql, migrations, OpenAPI diff, seed_demo, ruff, mypy, pytest.
+  - Verified (real): `uv sync --locked --python 3.12` (70 packages); `docker compose up -d --wait postgres` healthy (`postgres:17.11`, host port 5433); `uv run alembic upgrade head` at head; `uv run python -m scripts.seed_demo` = `Demo metadata already seeded`; `uv run ruff check .` clean; `uv run mypy app mcp_runtime` clean (24 source files); `uv run pytest -q` = `15 passed in 14.30s`; `uv run python -m scripts.export_openapi` wrote `contracts/openapi.json`.
+- Step 4 frontend workbench: approved deps installed/pinned (`@hey-api/openapi-ts`, `react-router`, `@tanstack/react-query`, `react-hook-form`, `zod`, `tailwindcss@4` + `@tailwindcss/vite`, `@fontsource/inter`, `@fontsource/spline-sans-mono`, `lucide-react`, dev `vitest`/Playwright/axe). D36 tokens/styles (`src/styles/*`, `src/index.css`), Tailwind v4 Vite wiring, strict TS `~6.0.2`, generated OpenAPI client (`npm run generate:client`), auth/session/API client, app shell/router/providers, and workbench pages (Home, Login, Sources, Upload, Profile, Review/Decode, Tools, Policies, Drift, Lineage, Audit).
+  - Verified (real): `npm run lint` = clean (0 errors/warnings); `npm run build` = PASS (`tsc -b && vite build`, 2510 modules, 812ms); `npm test` = PASS (`vitest run`, 1 file, 4 tests).
+- Step 5 MCP closeout: request-context Bearer auth extraction, compiled-tool registration dedupe, `mcp.tool_call` audit metadata, and tool handler parameter plumbing in `backend/mcp_runtime/server.py` (`e597091 fix(mcp): register compiled tools with request auth context`, pushed to `origin/main`).
+  - Verified (real, live Docker/Postgres): MCP smoke `initialize` 200, `tools/list` 200 (includes `read_cust`), `tools/call read_cust` 200 (`row_count=2`, `contract_version=1`, `policy_decision_id=admin:cust.cst_id:allow`, `masked_columns=[]`), no duplicate-tool warnings after dedupe.
+- CI: backend workflow wired with Postgres 17.11 service, init.sql, migrations, OpenAPI diff, seed_demo, ruff, mypy, pytest; frontend workflow updated to include generated-client drift check and `npm test`.
 
 ### In progress (claimed by opencode)
-- Step 4 frontend built strictly from frontend.md tokens, generated API client, all workbench views.
+- Commit/push polish closeout changes (frontend lint/test fix, MCP dedupe, `.gitignore` uploads, workflow/workflow-status updates) after final verification.
 
 ### Next up (ordered)
-1. Step 4 frontend built strictly from frontend.md tokens, generated API client, all workbench views.
-2. Step 5 full verification and REPORT.
+1. Optional: Playwright/axe browser QA and full UI?API?MCP demo capture.
+2. Optional: live Ollama model smoke (deterministic labeled fallback is intentional when Ollama is unavailable).
+3. Phase 6 hardening only after human approval (observability/K8s/load tests/runbook as scoped).
 
 ### Blockers / questions for the human
-- Approve installation of the frontend dependencies required by frontend.md/D38 before any `npm install` (AGENTS.md §2.3 rule 12): `@hey-api/openapi-ts@0.99.0`, `react-router@8.5.5`, `@tanstack/react-query@5.108.9`, `react-hook-form@7.94.0`, `zod@4.6.7`, `tailwindcss@4.3.5`, `@tailwindcss/vite@4.3.5`, `@fontsource/inter@5.3.2`, `@fontsource/spline-sans-mono@5.3.1`, `lucide-react@1.94.0`, plus dev/test `vitest`, `@playwright/test`, `@axe-core/playwright`; no 3D/GSAP/Lenis packages requested for this workbench slice.
-- Local Ollama desktop unreachable; deterministic rule-based proposals are the explicit fallback when Ollama is unavailable.
+- None for local closeout. Local Ollama desktop is unreachable; this is intentionally handled by deterministic labeled proposals (no raw PII to LLM path).
 
 ### Known issues (found, not fixed)
-- scripts/check_structure.py references the stale Phase-0 placeholder layout and is retired under D38.
+- `scripts/check_structure.py` references the stale Phase-0 placeholder layout and is retired under D38.
+- `backend/uploads/` contains local integration/upload CSV artifacts from test runs; ignored by `.gitignore` and should not be committed.
+- No Playwright/axe visual QA evidence yet for the D36 screens.
 
 ### Decisions pending
 - None for the vertical slice. New decisions go in unearth-decisions.md as D<n> entries.
+

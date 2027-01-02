@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from '../../../components/common/StateViews'
 import { useQuery } from '@tanstack/react-query'
 import { listAuditApiV1AuditGet } from '../../../api/generated'
-import { parseApiError } from '../../../lib/auth'
+import { parseApiError } from '../../../lib/authSession'
 
 export function AuditPage() {
   const [offset, setOffset] = useState(0)

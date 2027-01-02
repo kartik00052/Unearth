@@ -29,8 +29,6 @@ export function CommandPalette({
 
   useEffect(() => {
     if (open) {
-      setQuery('')
-      setActiveIndex(0)
       inputRef.current?.focus()
     }
   }, [open])

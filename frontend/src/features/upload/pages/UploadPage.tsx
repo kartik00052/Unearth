@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Upload } from 'lucide-react'
 import { uploadCsvApiV1UploadsPost } from '../../../api/generated'
 import { EmptyState, ErrorState, PageHeader } from '../../../components/common/StateViews'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import type { UploadResponse } from '../../../api/generated'
 
 export function UploadPage() {

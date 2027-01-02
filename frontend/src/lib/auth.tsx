@@ -1,24 +1,7 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { loginApiV1AuthLoginPost, meApiV1MeGet } from '../api/generated'
-import { getAuthToken, parseApiError, setAuthToken } from './apiClient'
-
-export type Role = 'viewer' | 'reviewer' | 'admin'
-
-export interface Session {
-  email: string
-  role: Role
-  tenantId: string
-}
-
-interface AuthContextValue {
-  session: Session | null
-  token: string | null
-  login: (email: string, password: string) => Promise<void>
-  logout: () => void
-  refresh: () => Promise<void>
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
+import { getAuthToken, setAuthToken } from './apiClient'
+import { AuthContext, type Role, type Session } from './authSession'
 
 function toRole(value: string): Role {
   if (value === 'admin' || value === 'reviewer' || value === 'viewer') {
@@ -70,19 +53,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null)
   }, [])
 
-  return (
-    <AuthContext.Provider value={{ session, token, login, logout, refresh }}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={{ session, token, login, logout, refresh }}>{children}</AuthContext.Provider>
 }
-
-export function useAuth(): AuthContextValue {
-  const value = useContext(AuthContext)
-  if (!value) {
-    throw new Error('useAuth requires AuthProvider')
-  }
-  return value
-}
-
-export { parseApiError }

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingSkeleton, PageHeader, StatusTag } from '../../../components/common/StateViews'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import { useOverview } from '../../../features/home/hooks/useOverview'
 import { useReview } from '../../../features/review/hooks/useReview'
 import { useDrift } from '../hooks/useDrift'
@@ -11,14 +11,10 @@ export function DriftPage() {
   const { approve, compile } = useReview(null)
   const { session } = useAuth()
   const canWrite = session?.role === 'admin' || session?.role === 'reviewer'
-  const [sourceId, setSourceId] = useState<string | null>(null)
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (sourceId || !sources.data?.items.length) return
-    const preferred = sources.data.items.find((s) => s.kind === 'postgres') ?? sources.data.items[0]
-    if (preferred) setSourceId(preferred.id)
-  }, [sourceId, sources.data])
+  const preferred = sources.data?.items.find((s) => s.kind === 'postgres') ?? sources.data?.items[0] ?? null
+  const sourceId = selectedSourceId ?? preferred?.id ?? null
 
   const runCheck = () => {
     if (!sourceId) return
@@ -42,7 +38,7 @@ export function DriftPage() {
               className="u-input"
               style={{ width: 'auto' }}
               value={sourceId ?? ''}
-              onChange={(event) => setSourceId(event.target.value)}
+              onChange={(event) => setSelectedSourceId(event.target.value)}
             >
               {sources.data?.items.map((source) => (
                 <option key={source.id} value={source.id}>{source.name}</option>

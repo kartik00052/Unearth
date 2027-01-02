@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router'
 import {
   Activity,
   ClipboardList,
@@ -12,9 +11,10 @@ import {
   Upload,
   Wrench,
 } from 'lucide-react'
-import { useAuth } from '../../lib/auth'
+import { NavLink } from 'react-router'
+import { useAuth } from '../../lib/authSession'
 
-const NAV = [
+const ITEMS = [
   { to: '/app', label: 'Home', icon: Home, end: true },
   { to: '/app/add-data', label: 'Add data', icon: Upload },
   { to: '/app/profile', label: 'Profile', icon: Database },
@@ -37,65 +37,63 @@ export function Rail({
   const { session, logout } = useAuth()
 
   return (
-    <nav
-      aria-label="Main navigation"
-      className="flex shrink-0 flex-col gap-2 p-3"
+    <aside
+      aria-label="Primary navigation"
+      className="flex flex-col"
       style={{
         width: collapsed ? 'var(--space-8)' : '220px',
-        borderRight: '1px solid var(--rule)',
+        borderInlineEnd: '1px solid var(--rule)',
         background: 'var(--void)',
       }}
     >
-      <button
-        type="button"
-        className="u-btn"
-        aria-expanded={!collapsed}
-        onClick={() => setCollapsed((value) => !value)}
-      >
-        <Menu size={16} aria-hidden="true" />
-        {collapsed ? null : <span>Menu</span>}
-      </button>
-      <div className="flex flex-col gap-1">
-        {NAV.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            title={label}
-            className={({ isActive }) =>
-              `u-btn justify-start ${isActive ? 'u-btn-primary' : ''}`
-            }
-          >
-            <Icon size={16} aria-hidden="true" />
-            {collapsed ? null : <span>{label}</span>}
-          </NavLink>
-        ))}
-      </div>
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="flex items-center justify-between p-4" style={{ gap: 'var(--space-2)' }}>
+        {!collapsed ? (
+          <div>
+            <p className="u-label" style={{ color: 'var(--electric-iris)' }}>Unearth</p>
+            <p className="u-caption">{session?.email ?? 'Signed out'}</p>
+          </div>
+        ) : (
+          <span className="u-label" style={{ color: 'var(--electric-iris)' }}>U</span>
+        )}
         <button
           type="button"
-          role="switch"
-          aria-checked={motionEnabled}
-          className="u-btn justify-start"
-          onClick={onToggleMotion}
-          title="Background motion"
+          className="u-btn"
+          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((value) => !value)}
         >
-          <span aria-hidden="true">{motionEnabled ? '◉' : '○'}</span>
-          {collapsed ? null : <span>Background motion</span>}
+          <Menu size={16} aria-hidden="true" />
         </button>
-        {collapsed ? null : (
-          <div className="u-caption">
-            <div>{session?.email ?? 'Signed out'}</div>
-            <button
-              type="button"
-              className="u-btn mt-1"
-              onClick={logout}
-            >
-              Sign out
-            </button>
-          </div>
-        )}
       </div>
-    </nav>
+      <nav className="flex flex-1 flex-col gap-1 p-2" aria-label="Workbench views">
+        {ITEMS.map((item) => {
+          const Icon = item.icon
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `u-btn justify-start${isActive ? ' u-nav-active' : ''}`
+              }
+              style={{ width: '100%' }}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {!collapsed ? <span>{item.label}</span> : <span className="u-caption"> </span>}
+            </NavLink>
+          )
+        })}
+      </nav>
+      <div className="flex flex-col gap-2 p-2" style={{ borderTop: '1px solid var(--rule)' }}>
+        <button type="button" className="u-btn w-full" onClick={onToggleMotion}>
+          {!collapsed ? (motionEnabled ? 'Motion on' : 'Motion off') : 'M'}
+        </button>
+        {session ? (
+          <button type="button" className="u-btn w-full" onClick={logout}>
+            {!collapsed ? 'Sign out' : 'Out'}
+          </button>
+        ) : null}
+      </div>
+    </aside>
   )
 }

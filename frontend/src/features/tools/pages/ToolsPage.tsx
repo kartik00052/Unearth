@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingSkeleton, PageHeader, StatusTag } from '../../../components/common/StateViews'
-import { parseApiError, useAuth } from '../../../lib/auth'
+import { parseApiError, useAuth } from '../../../lib/authSession'
 import { useTools } from '../hooks/useTools'
 
 export function ToolsPage() {
