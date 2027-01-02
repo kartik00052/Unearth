@@ -1,6 +1,6 @@
 # Decode View
 
-**Implementation phase: Phase 2 (first screens) and Phase 3 (meaning inference + review). Planned, not yet implemented.**
+**Status:** Implemented in D38 workbench (rontend/src/features/review/pages/ReviewPage.tsx) with raw/meaning layers, evidence, confidence strip, and J/K/A/E/X/? keyboard actions.
 
 The **Decode view** is Unearth's signature screen and the product's one memorable thing: every column is shown as two layers side by side, connected by the evidence that justifies the link.
 
@@ -42,3 +42,4 @@ The full UI specification lives in root [`frontend.md`](https://github.com/karti
 
 !!! info "Decision note"
     D36 (accepted) adopts the "Constellation on Black" visual system for the application frontend, replacing D15 palette/fonts and `AGENTS.md` §22 visual rules. The Decode view's two-layer structure, keyboard triage and signature approval moment remain as specified in `AGENTS.md` §22.1/§22.6/§22.7 and `frontend.md`. The mineral-and-slate tokens described in [Design System](design-system.md) are the documented application token direction in `AGENTS.md` §22.3 and the palette used by this documentation site (D37).
+

@@ -26,7 +26,7 @@ Summary of [`unearth-decisions.md`](https://github.com/kartik00052/Unearth/blob/
 | D20 | DuckDB for CSV/Excel | accepted | Originals in SeaweedFS; isolated per-upload DuckDB; same `SourceConnector` interface |
 | D21 | Outbox and event bus | accepted | `platform.outbox_events` written in the same transaction; idempotent subscribers |
 | [D22](#d22) | Signed contract bundle | accepted | Immutable Ed25519 + `key_id` bundle in SeaweedFS; expiring status manifest |
-| [D23](#d23) | Extraction switch and feature flags | **proposed** | `*_client` switch (`inproc` / `http`) only with a measured trigger |
+| [D23](#d23) | Extraction switch and feature flags | **removed (D38)** | Historical; modular monolith only, no extraction flags in this slice |
 | [D24](#d24) | Phase 0 owner rulings | accepted, amended by D28 | Empty baseline Alembic revision, Phase 0 deps, 0.16 before 0.15, repo-root `.env` |
 | [D25](#d25) | Procrastinate on PostgreSQL; Redis removed | accepted | Supersedes D6; `JobQueue` port; Procrastinate migrations in Alembic |
 | [D26](#d26) | SeaweedFS replaces MinIO server | accepted | Apache-2.0, S3 API; keep the `minio` Python client |
@@ -60,7 +60,7 @@ One tenant per user in v1; `tenant_id` comes only from the verified token/API ke
 
 ### D5
 
-Python 3.12, PostgreSQL 17 (16 everywhere if 17 is unavailable), Node 22, `uv`, `npm`. Known issue: `backend/pyproject.toml` currently targets `>=3.11` / `py311` while D5 requires 3.12.
+Python 3.12, PostgreSQL 17 (16 everywhere if 17 is unavailable), Node 22, `uv`, `npm`. Current config uses Python >=3.12 (ackend/pyproject.toml, .python-version, Dockerfile, CI).
 
 ### D12
 
@@ -137,3 +137,4 @@ Stats-only LLM default with audited per-source opt-in masked samples (≤5 per n
 ### D37
 
 Dedicated MkDocs Material docs site in `docsite/` + root `mkdocs.yml` + `.github/workflows/docs.yml` deploying to `gh-pages`, as an explicit exception to `AGENTS.md` §19's Markdown-file limit. `docs/results/` remains for script-generated metrics.
+

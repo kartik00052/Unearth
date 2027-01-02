@@ -1,6 +1,6 @@
 # Design System
 
-**Implementation phase: Phase 2 (design tokens + first screens). Planned, not yet implemented in the application; this documentation site uses the mineral-and-slate palette now (D37).**
+**Status:** D38 workbench implements D36 tokens/components in rontend/src/styles/* and the workbench screens. This page also documents the D37 docs-site palette.
 
 ---
 
@@ -54,4 +54,5 @@ Type scale from tokens (12 / 13 / 14 / 16 / 20 / 28 / 40), tabular figures for n
 | Forms | React Hook Form + Zod |
 | Lineage canvas | `@xyflow/react` + `@dagrejs/dagre` layout (D29) |
 
-App shell: slim collapsible left rail, context bar showing the current source and the true 6-stage pipeline sequence (1 Profile, 2 Meaning, 3 Tools, 4 Policy, 5 Evals, 6 Drift), command palette on Ctrl/Cmd+K, desktop-first and read-only usable at 390 px.
+App shell (implemented): collapsible left rail, context bar, command palette (`Ctrl/Cmd+K`), and motion toggle (`unearth_motion_enabled`, off by default).
+

@@ -40,3 +40,4 @@ Presidio (with spaCy) flags PII columns during profiling. Privacy rules (`AGENTS
 ## Execution
 
 Profiling runs in idempotent, resumable Procrastinate jobs on PostgreSQL (D25), not in request handlers. A `SourceProfiled` event is written to `platform.outbox_events` in the same transaction as the profile change (D21) and delivered to idempotent subscribers such as semantic inference.
+

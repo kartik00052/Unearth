@@ -1,114 +1,87 @@
-# Getting Started
+﻿# Getting Started
 
-Local setup for developing Unearth. Prerequisites: [uv](https://docs.astral.sh/uv/), Node.js 22+, and (for the full stack) Docker Compose with PostgreSQL 17 and SeaweedFS.
+Local setup for developing the Unearth D38 vertical slice.
 
-!!! note "What works today"
-    Phase 0 is in progress. The backend health endpoint and frontend skeleton run locally without Postgres or SeaweedFS; database-backed features arrive in Phase 1. The commands below match [`README.md`](https://github.com/kartik00052/Unearth/blob/main/README.md) and `AGENTS.md` §15.
+## Prerequisites
 
----
+- [uv](https://docs.astral.sh/uv/)
+- Node.js 22+
+- Docker (for local PostgreSQL 17)
 
-## 1. Clone the repository
+## 1. Clone
 
-=== "Linux / macOS"
+```powershell
+git clone https://github.com/kartik00052/Unearth.git
+cd Unearth
+```
 
-    ```bash
-    git clone https://github.com/kartik00052/Unearth.git
-    cd Unearth
-    ```
+## 2. Start local Postgres
 
-=== "Windows PowerShell"
+```powershell
+docker compose up -d --wait postgres
+```
 
-    ```powershell
-    git clone https://github.com/kartik00052/Unearth.git
-    cd Unearth
-    ```
+Compose starts `postgres:17.11` on host port `5433` and runs `infra/postgres/init.sql` to create the `unearth_ro` role and `legacy_demo` database.
 
----
+## 3. Backend
 
-## 2. Backend
+```powershell
+cd backend
+uv sync --locked --python 3.12
+$env:DATABASE_URL='postgresql+psycopg://unearth:unearth@localhost:5433/unearth'
+$env:READ_ONLY_DATABASE_URL='postgresql+psycopg://unearth_ro:unearth_ro@localhost:5433/legacy_demo'
+$env:UNEARTH_MASTER_KEY='local-development-master-key-0123456789'
+$env:JWT_SECRET='local-development-jwt-secret-0123456789'
+$env:PYTHONPATH='.'
+uv run alembic upgrade head
+uv run python -m scripts.seed_demo
+uv run uvicorn app.main:app --reload
+```
 
-=== "Linux / macOS"
-
-    ```bash
-    cd backend
-    uv sync --locked
-    uv run uvicorn app.main:app --reload
-    ```
-
-=== "Windows PowerShell"
-
-    ```powershell
-    cd backend
-    uv sync --locked
-    uv run uvicorn app.main:app --reload
-    ```
-
-Check the health endpoint:
+Check:
 
 ```text
 http://127.0.0.1:8000/api/v1/health  ->  {"status":"ok"}
-http://127.0.0.1:8000/docs           ->  interactive API docs
+http://127.0.0.1:8000/docs           ->  API docs
+http://127.0.0.1:8000/mcp            ->  Streamable HTTP MCP endpoint
 ```
 
-Copy `.env.example` to `.env` in the **repository root** when you configure settings, and never commit it. Settings load `.env` from the repo root regardless of the working directory (D24d).
+For a real `.env`, copy `.env.example` to `.env` in the repository root and replace placeholder secrets. Settings fail fast when required secrets are missing.
 
-!!! info "Configuration drift during Phase 0"
-    `backend/app/core/config.py` and `.env.example` still contain interim `REDIS_URL` / `MINIO_*` names. Per D25 and D26, Redis is removed and the MinIO server is replaced by SeaweedFS (S3 API); those names are scheduled to change in a later code task. Do not invent new env variable names — check `core/config.py` and `.env.example` in your checkout.
+## 4. Frontend
 
----
+In a second terminal:
 
-## 3. Frontend
-
-In a second terminal, from the repository root:
-
-=== "Linux / macOS"
-
-    ```bash
-    cd frontend
-    npm ci
-    npm run dev
-    ```
-
-=== "Windows PowerShell"
-
-    ```powershell
-    cd frontend
-    npm ci
-    npm run dev
-    ```
-
-`npm ci` uses the committed `frontend/package-lock.json` (D33).
-
----
-
-## 4. Local infrastructure (planned for Phase 1)
-
-The target development stack is **PostgreSQL 17** (metadata, row-level security, Procrastinate queue and transactional outbox) plus **SeaweedFS** (object store via S3 API; D25, D26). There is no Redis and no standalone MinIO server in the target design.
-
-```bash
-docker compose up -d
-docker compose config -q
+```powershell
+cd frontend
+npm ci
+npm run generate:client
+npm run dev
 ```
 
-!!! warning "Planned"
-    `docker-compose.yml` is not yet populated with the Postgres 17 and SeaweedFS services. `docker compose config -q` is a Phase 0 acceptance check; until the Compose file is updated, the health endpoint works without these services.
+`npm run generate:client` uses `@hey-api/openapi-ts` (`openapi-ts`) and writes `frontend/src/api/generated/`.
 
----
+## 5. Demo login
+
+Seeded by `backend/scripts/seed_demo.py`:
+
+- `viewer@unearth.local` / `viewer-pass`
+- `reviewer@unearth.local` / `reviewer-pass`
+- `admin@unearth.local` / `admin-pass`
 
 ## Verification commands
 
-From the repository root (Windows PowerShell uses `;` to chain commands):
-
 | Check | Command |
 |---|---|
-| Structure vs. plan | `python scripts/check_structure.py --phase 0` |
 | Backend lint | `cd backend; uv run ruff check .` |
-| Backend types | `cd backend; uv run mypy app` |
-| Backend unit tests | `cd backend; uv run pytest tests/unit -q` |
-| Migrations, single head | `cd backend; uv run alembic heads` |
-| Import sanity | `cd backend; uv run python -c "import app.main"` |
+| Backend types | `cd backend; uv run mypy app mcp_runtime` |
+| Backend tests | `cd backend; uv run pytest -q` |
+| OpenAPI export | `cd backend; uv run python -m scripts.export_openapi` |
 | Frontend lint | `cd frontend; npm run lint` |
-| Frontend build + types | `cd frontend; npm run build` |
-| Compose valid | `docker compose config -q` |
+| Frontend build | `cd frontend; npm run build` |
+| Frontend tests | `cd frontend; npm test` |
 
-`Makefile` currently provides `test`, `lint`, `typecheck` and `openapi`; see `AGENTS.md` §15 for the full target command table.
+## Current scope notes
+
+- Local-first D38 slice only: no Redis/MinIO/SeaweedFS bundles, no Procrastinate/outbox, no PyTorch 25-label classifier, no PDF/glossary ingestion, no NetworkX lineage UI, no Helm.
+- Ollama is optional; semantic proposals fall back to a deterministic labeled proposal when Ollama is unavailable.

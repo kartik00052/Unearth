@@ -39,3 +39,4 @@ State is a typed object; nodes are small and single-purpose (`AGENTS.md` §11):
 ## Review and training signal
 
 Human approvals and corrections persist and become training signal later. Approving a meaning emits a `SemanticMapApproved` event; semantic map records are versioned and immutable once approved (a change creates a new version). See [Decode View](../frontend/decode-view.md) for the signature approval interaction.
+

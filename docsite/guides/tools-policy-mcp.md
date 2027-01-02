@@ -47,3 +47,4 @@ sequenceDiagram
 ```
 
 `mcp_runtime` runs in the customer's network with only read-only source access and the signed bundle — **no `app.modules` import, no metadata DB access**. SQL tools query the customer's read-only replica; **CSV tools are hosted by Unearth**. If the status manifest is expired, revoked or fails signature verification, the runtime refuses to serve tools (fail closed). Tool calls are written to a bounded durable audit buffer with metadata only, never raw customer values (D35b).
+

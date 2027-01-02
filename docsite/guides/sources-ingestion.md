@@ -47,3 +47,4 @@ flowchart LR
 ## API surface (planned)
 
 `POST /sources`, `POST /sources/{id}/test`, `POST /uploads`, `GET /profiles/{id}`, `GET /jobs/{id}`. Actions that start background work return `202 Accepted` with a job id; list endpoints are paginated. See [API Error Taxonomy](../reference/error-taxonomy.md).
+

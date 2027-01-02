@@ -33,3 +33,4 @@ Lineage is stored in Postgres (`lineage_nodes`, `lineage_edges`) and analyzed wi
 | `source_table`, `source_column`, `concept`, `tool`, `policy`, `eval`, `consumer` | `joins_to`, `derived_from`, `used_by`, `protected_by`, `tested_by` |
 
 Impact analysis computes the **blast radius** of a change: the exact set of affected tools, policies and evals. Affected tools are flipped to **`unsafe`** (`TOOL_UNSAFE`, 409) until re-approved, evals are scheduled, and the expiring `status.json` is updated so `mcp_runtime` fails closed on revoked tools.
+

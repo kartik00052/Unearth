@@ -525,9 +525,9 @@ Before using any package API:
 
 ### 13.3 Known hallucination hotspots in this project (always check the installed version)
 - **LangGraph / LangChain:** module paths, graph builder API, checkpointer classes, and interrupt mechanisms change between releases.
-- **MCP Python SDK / FastMCP:** server construction, tool registration decorators, transports, and extension features (tasks, elicitation) are version-specific.
+- **MCP Python SDK:** server construction, tool registration, transports, and extension features are version-specific (this repo uses mcp==2.4.0 MCPServer, not FastMCP).
 - **Procrastinate / Alembic integration:** include `procrastinate.contrib.alembic:versions` in `version_locations`; verify retry and `abort_requested` behaviour.
-- **DuckDB, Presidio, sqlglot, MCP SDK, FastMCP:** option names and result shapes vary by version.
+- **DuckDB, Presidio, sqlglot, MCP SDK:** option names and result shapes vary by version.
 - **Pydantic v1 vs v2** (`model_validate`, `model_dump`, `field_validator`) and **SQLAlchemy 1.x vs 2.x** idioms.
 - **React Router, TanStack Query (v4 vs v5), Tailwind (v3 vs v4), shadcn/ui, `@xyflow/react` (not `reactflow`):** package names and APIs differ by version.
 - **Alembic autogenerate:** it misses some changes (server defaults, enums, constraints). Read the generated migration.

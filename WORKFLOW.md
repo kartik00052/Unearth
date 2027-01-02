@@ -673,7 +673,7 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 **Last updated:** 2027-01-02 by opencode
 
 ### Done
-- Step 1 documentation/config reconciliation: D36 accepted and made authoritative for the application frontend (#15846e fixed, font fallbacks, particle rule resolved); D37 scoped to docsite/; D23 removed; duplicate bullet in AGENTS.md Section 13.3 deleted; sequence.md retired; REDIS_URL/MINIO_* removed from .env.example, WORKFLOW.md Section 5 snippet and config; SecretStr secrets added; Python >=3.12, TypeScript ~6.0.2, D38 recorded.
+- Step 1 documentation/config reconciliation: D36 accepted and made authoritative for the application frontend (#15846e fixed, font fallbacks, particle rule resolved); D37 scoped to docsite/; former extraction-flag blocker removed; duplicate bullet in AGENTS.md Section 13.3 deleted; sequence.md retired; legacy Redis/MinIO env names removed from .env.example, WORKFLOW config snippet, and config; SecretStr secrets added; Python >=3.12, TypeScript ~6.0.2, D38 recorded.
 - Step 2 pruning: 340 zero-byte placeholders and 16 dead directories removed (356 total), including Vite template leftovers.
 - Step 3 backend vertical slice: PostgreSQL 17 + seeded read-only legacy DB, Alembic 001_init + 002_tool_catalog_columns (one head), JWT/argon2id RBAC, deterministic profiler + Presidio PII masking, Ollama ODCS v3.2 proposal + HITL approval, compiled parameterized tools with sqlglot/EXPLAIN/read-only enforcement, default-deny policy, Streamable HTTP MCP (`mcp==2.4.0` `MCPServer`), drift circuit breaker, adversarial eval corpus.
   - Verified (real): `uv sync --locked --python 3.12` (70 packages); `docker compose up -d --wait postgres` healthy (`postgres:17.11`, host port 5433); `uv run alembic upgrade head` at head; `uv run python -m scripts.seed_demo` = `Demo metadata already seeded`; `uv run ruff check .` clean; `uv run mypy app mcp_runtime` clean (24 source files); `uv run pytest -q` = `15 passed in 14.30s`; `uv run python -m scripts.export_openapi` wrote `contracts/openapi.json`.
@@ -701,4 +701,6 @@ All design decisions are numbered entries `D<n>` in `unearth-decisions.md` with 
 
 ### Decisions pending
 - None for the vertical slice. New decisions go in unearth-decisions.md as D<n> entries.
+
+
 

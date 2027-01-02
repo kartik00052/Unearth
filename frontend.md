@@ -187,9 +187,9 @@ Colours, type and spacing are flat and tokenised. Components never hard-code val
 | Silver Mist | `#bdbdbd` | Captions, supporting text |
 | Electric Iris | `#8052ff` | The one filled action button, active state |
 | Saffron Spark | `#ffb829` | Eyebrow labels, links, "needs attention" |
-| Deep Verdant | `#15846ee` | Logo gradient, particles, "approved" |
+| Deep Verdant | `#15846e` | Logo gradient, particles, "approved" |
 
-The source files list the Deep Verdant surface as `#15846e` (invalid CSS); it is corrected to `#15846ee` below.
+Source files and tokens use Deep Verdant as `#15846e`.
 
 The reference has no error colour, which a safety product needs.
 
@@ -924,7 +924,7 @@ Copy each block into `frontend/src/styles/`.
   --color-silver-mist: #bdbdbd;
   --color-electric-iris: #8052ff;
   --color-saffron-spark: #ffb829;
-  --color-deep-verdant: #15846ee;
+  --color-deep-verdant: #15846e;
 
   /* Typography */
   --font-ppneuemontreal: 'PPNeueMontreal', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -985,7 +985,7 @@ Copy each block into `frontend/src/styles/`.
   --color-silver-mist: #bdbdbd;
   --color-electric-iris: #8052ff;
   --color-saffron-spark: #ffb829;
-  --color-deep-verdant: #15846ee;
+  --color-deep-verdant: #15846e;
 
   /* Typography — Font Families */
   --font-ppneuemontreal: 'PPNeueMontreal', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1054,7 +1054,7 @@ Copy each block into `frontend/src/styles/`.
 
   /* Surfaces */
   --surface-void-canvas: #000000;
-  --surface-deep-verdant-tint: #15846ee;
+  --surface-deep-verdant-tint: #15846e;
   --surface-electric-iris: #8052ff;
 }
 ```
@@ -1095,7 +1095,7 @@ Copy each block into `frontend/src/styles/`.
       "$description": "Saffron Spark — Highlight emphasis text, accent links, attention punctuation — warm yellow against violet creates the brand's chromatic tension"
     },
     "deep-verdant": {
-      "$value": "#15846ee",
+      "$value": "#15846e",
       "$type": "color",
       "$description": "Deep Verdant — Secondary surface tint, logo gradient stop — appears as the deeper end of the brand gradient and in subtle accent washes"
     }
@@ -1400,7 +1400,7 @@ Copy each block into `frontend/src/styles/`.
       "$description": "Surface level 0: Full-page background, all section backgrounds, the base void"
     },
     "deep-verdant-tint": {
-      "$value": "#15846ee",
+      "$value": "#15846e",
       "$type": "color",
       "$description": "Surface level 1: Subtle accent surface for brand gradient and logo depth"
     },
