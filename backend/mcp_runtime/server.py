@@ -18,7 +18,8 @@ from app.services.audit import record_audit
 
 
 def _auth_from_headers(ctx: Context) -> AuthContext:
-    headers = ctx.headers or {}
+    request = getattr(ctx.request_context, "request", None)
+    headers = request.headers if request is not None else {}
     auth = headers.get("authorization") or headers.get("Authorization") or ""
     if not auth.lower().startswith("bearer "):
         raise AuthRequiredError("MCP authentication requires Authorization: Bearer <token>")
@@ -28,60 +29,62 @@ def _auth_from_headers(ctx: Context) -> AuthContext:
 def _register_tools(server: MCPServer) -> None:
     with SessionLocal() as session:
         tools = list(session.execute(select(Tool).where(Tool.status == "approved")).scalars().all())
-        for tool in tools:
-            tool_id = tool.id
-            description = tool.description
-            annotations = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+    for tool in tools:
+        tool_id = tool.id
+        description = tool.description
+        annotations = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
 
-            def make_handler(tid: str) -> Callable[..., Awaitable[dict[str, Any]]]:
-                async def handler(
-                    key: str | int | None = None,
-                    limit: int = 100,
-                    ctx: Context | None = None,
-                ) -> dict[str, Any]:
-                    if ctx is None:
-                        raise AuthRequiredError("MCP request context is required")
-                    user = _auth_from_headers(ctx)
-                    params: dict[str, Any] = {"limit": limit}
-                    if key is not None:
-                        params["key"] = key
-                    with SessionLocal() as db:
-                        result = enforcement.execute_tool(db, user.tenant_id, tid, params, user.role)
-                        record_audit(
-                            db,
-                            tenant_id=user.tenant_id,
-                            actor_id=user.user_id,
-                            action="mcp.tool_call",
-                            object_type="tool",
-                            object_id=tid,
-                            outcome="succeeded",
-                            metadata={"contract_version": result.contract_version, "row_count": result.row_count},
-                        )
-                        db.commit()
-                    return {
-                        "contract_version": result.contract_version,
-                        "policy_decision_id": result.policy_refs[0] if result.policy_refs else "default-deny",
-                        "tool_name": result.tool_name,
-                        "row_count": result.row_count,
-                        "rows": result.rows,
-                        "masked_columns": result.masked_columns,
-                    }
+        def make_handler(tid: str) -> Callable[..., Awaitable[dict[str, Any]]]:
+            async def handler(
+                cst_id: str | None = None,
+                acct_id: str | None = None,
+                limit: int = 100,
+                ctx: Context | None = None,
+            ) -> dict[str, Any]:
+                if ctx is None:
+                    raise AuthRequiredError("MCP request context is required")
+                user = _auth_from_headers(ctx)
+                params: dict[str, Any] = {"limit": limit}
+                if cst_id is not None:
+                    params["cst_id"] = cst_id
+                if acct_id is not None:
+                    params["acct_id"] = acct_id
+                with SessionLocal() as db:
+                    result = enforcement.execute_tool(db, user.tenant_id, tid, params, user.role)
+                    record_audit(
+                        db,
+                        tenant_id=user.tenant_id,
+                        actor_id=user.user_id,
+                        action="mcp.tool_call",
+                        object_type="tool",
+                        object_id=tid,
+                        outcome="succeeded",
+                        metadata={"contract_version": result.contract_version, "row_count": result.row_count},
+                    )
+                    db.commit()
+                return {
+                    "contract_version": result.contract_version,
+                    "policy_decision_id": result.policy_refs[0] if result.policy_refs else "default-deny",
+                    "tool_name": result.tool_name,
+                    "row_count": result.row_count,
+                    "rows": result.rows,
+                    "masked_columns": result.masked_columns,
+                }
 
-                return handler
+            return handler
 
-            server.add_tool(
-                make_handler(tool_id),
-                name=tool.name,
-                title=tool.name,
-                description=description,
-                annotations=annotations,
-            )
+        server.add_tool(
+            make_handler(tool_id),
+            name=tool.name,
+            title=tool.name,
+            description=description,
+            annotations=annotations,
+        )
 
 
 def create_mcp_app() -> Starlette:
     server = MCPServer(
         name="unearth",
-        version="0.1.0",
         instructions="Read-only, contract-compiled tools. Credentials are supplied via Authorization: Bearer <token>.",
     )
     _register_tools(server)
